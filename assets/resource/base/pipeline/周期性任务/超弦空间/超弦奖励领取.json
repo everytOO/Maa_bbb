@@ -109,7 +109,7 @@
             "进行中"
         ],
         "focus": {
-            "succeeded": "奖励未领取完毕"
+            "Node.Recognition.Succeeded": "奖励未领取完毕"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -140,7 +140,7 @@
         "pre_delay": 500,
         "action": "Click",
         "focus": {
-            "succeeded": "奖励未领取完毕"
+            "Node.Recognition.Succeeded": "奖励未领取完毕"
         },
         "next": [
             "超弦空间-已打开奖励领取界面",
@@ -162,7 +162,7 @@
         "pre_delay": 0,
         "green_mask": true,
         "focus": {
-            "succeeded": "奖励已领取完毕"
+            "Node.Recognition.Succeeded": "奖励已领取完毕"
         },
         "next": [
             "成功进入游戏主菜单",

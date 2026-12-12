@@ -503,7 +503,7 @@
 			34
 		],
 		"focus": {
-			"succeeded": "战斗失败，返回主菜单并提前结束任务"
+			"Node.Recognition.Succeeded": "战斗失败，返回主菜单并提前结束任务"
 		}
 	},
 	"超弦空间-少年，何弃疗": {
@@ -613,7 +613,7 @@
 			"[JumpBack]空任务"
 		],
 		"focus": {
-			"succeeded": "战斗失败，返回主菜单并提前结束任务"
+			"Node.Recognition.Succeeded": "战斗失败，返回主菜单并提前结束任务"
 		}
 	},
 	"超弦空间-战斗结算": {

@@ -283,7 +283,7 @@
             "资源不足"
         ],
         "focus": {
-            "succeeded": "资源不足！杂鱼舰长 怎么买不起还要选~"
+            "Node.Recognition.Succeeded": "资源不足！杂鱼舰长 怎么买不起还要选~"
         },
         "next": [
             "成功进入游戏主菜单",

@@ -14,7 +14,7 @@
             0.8
         ],
         "focus": {
-            "succeeded": "本周未完成任意难度乐土十次"
+            "Node.Recognition.Succeeded": "本周未完成任意难度乐土十次"
         },
         "next": [
             "乐土每周商店-购买界面",

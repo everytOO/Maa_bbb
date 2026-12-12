@@ -75,7 +75,7 @@
         ],
         "post_delay": 1000,
         "focus": {
-            "succeeded": "究竟是为什么呢"
+            "Node.Recognition.Succeeded": "究竟是为什么呢"
         }
     },
     "舰团每日委托-误触-进入家园打工了": {
@@ -98,7 +98,7 @@
         ],
         "post_delay": 1000,
         "focus": {
-            "succeeded": "究竟是为什么呢"
+            "Node.Recognition.Succeeded": "究竟是为什么呢"
         }
     },
     "舰团每日委托-已申请委托": {

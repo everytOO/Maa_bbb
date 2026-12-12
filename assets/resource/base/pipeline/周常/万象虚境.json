@@ -334,7 +334,7 @@
             "[JumpBack]万象虚境-尝试重置鼠标光标位置"
         ],
         "focus": {
-            "succeeded": "虚境挑战卷为0，正在退出任务"
+            "Node.Recognition.Succeeded": "虚境挑战卷为0，正在退出任务"
         }
     },
     "万象虚境-尝试重置鼠标光标位置": {

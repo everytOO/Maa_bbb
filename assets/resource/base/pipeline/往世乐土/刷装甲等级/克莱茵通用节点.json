@@ -16,7 +16,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Node.Recognition.Succeeded": "当前装甲记忆碎片掉落已达上限"
+            "Node.Recognition.Succeeded": "当前装甲记忆碎片掉落已达上限"
         },
         "action": {
             "type": "Click",
@@ -47,7 +47,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Node.Recognition.Succeeded": "这周的乐土币(锈蚀之徽)掉落已达上限" //识别成功
+            "Node.Recognition.Succeeded": "这周的乐土币(锈蚀之徽)掉落已达上限" //识别成功
         },
         "action": {
             "type": "Click",

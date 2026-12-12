@@ -243,7 +243,7 @@
             "战斗失败"
         ],
         "focus": {
-            "succeeded": "战斗失败！真是杂鱼练度~"
+            "Node.Recognition.Succeeded": "战斗失败！真是杂鱼练度~"
         },
         "action": "Click",
         "next": [

@@ -264,7 +264,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Node.Recognition.Succeeded": "当前女武神已满级", //识别成功
+            "Node.Recognition.Succeeded": "当前女武神已满级", //识别成功
             "Node.Recognition.Failed": "女武神等级未满，开始下一把" //识别失败
         },
         "pre_delay": 300,
@@ -320,7 +320,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Node.Recognition.Succeeded": "已回到女武神选择界面", //识别成功
+            "Node.Recognition.Succeeded": "已回到女武神选择界面", //识别成功
             "Node.Action.Starting": "正在滑动至最左边开头" //动作开始
         },
         "pre_delay": 500,

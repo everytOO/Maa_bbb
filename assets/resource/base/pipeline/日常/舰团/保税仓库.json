@@ -128,7 +128,7 @@
             "冷却中"
         ],
         "focus": {
-            "succeeded": "已申请委托或申请委托正处于冷却"
+            "Node.Recognition.Succeeded": "已申请委托或申请委托正处于冷却"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -154,7 +154,7 @@
             47
         ],
         "focus": {
-            "succeeded": "申请成功~"
+            "Node.Recognition.Succeeded": "申请成功~"
         },
         "next": [
             "舰团保税仓库-已进入保税仓库",
