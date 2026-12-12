@@ -78,12 +78,18 @@
       ]
     },
     "模拟作战室-点击减负": {
+      "pre_delay": 200,
+      "post_delay": 1500,
       "max_hit": 3,
       "focus": {
         "Node.Recognition.Succeeded": "看到「一鍵減負」按钮",
         "Node.Action.Succeeded": "点「一鍵減負」",
         "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [模拟作战室] 点击一键减负失败或超时，请查看 debug/on_error 截图</font>"
       }
+    },
+    "模拟作战室-点击进入模拟作战室": {
+      "pre_delay": 200,
+      "post_delay": 1200
     },
     "模拟作战室-关闭获取小提示": {
       "recognition": "OCR",
@@ -97,15 +103,15 @@
         "[获獲][取取]小提示",
         "吼吼休假[券卷]"
       ],
-      "action": "LongPress",
+      "action": "Click",
       "target": [
         1036,
         100,
         40,
         36
       ],
-      "duration": 350,
-      "post_delay": 500,
+      "pre_delay": 200,
+      "post_delay": 1000,
       "max_hit": 3,
       "next": [
         "返回主页后强制结束任务",
@@ -200,7 +206,7 @@
         "每日晶体核心-静默结束"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "收工 → 返回主菜单"
+        "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [每日晶体核心] 本次购买完成，收工 → 返回主菜单</font>"
       }
     },
     "每日晶体核心-静默结束": {
@@ -857,8 +863,9 @@
         "購買",
         "[购購][买買]"
       ],
-      "action": "LongPress",
-      "post_delay": 1000,
+      "action": "Click",
+      "pre_delay": 200,
+      "post_delay": 1300,
       "max_hit": 4,
       "next": [
         "虚境商店-时序通行证-还能买",
@@ -869,10 +876,8 @@
       ],
       "focus": {
         "Node.Recognition.Succeeded": "看到「購買」按钮",
-        "Node.Action.Succeeded": "长按「購買」"
-      },
-      "duration": 350,
-      "pre_delay": 200
+        "Node.Action.Succeeded": "点「購買」"
+      }
     },
     "虚境商店-时序通行证-买满了": {
       "recognition": "OCR",
@@ -942,7 +947,7 @@
         "虚境商店-购票流程结束"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [虚境商店] 该档时序通行证已买满，跳过</font>"
+        "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [虚境商店] 该档时序通行证已达限购上限 (2/2)</font>"
       },
       "post_delay": 600
     },
@@ -1071,8 +1076,9 @@
         "^\\s*[x\\u00d7]\\s*90\\s*$",
         "^\\s*[x\\u00d7]\\s*9\\s*0\\s*$"
       ],
-      "action": "LongPress",
-      "post_delay": 1000,
+      "action": "Click",
+      "pre_delay": 200,
+      "post_delay": 1300,
       "max_hit": 1,
       "next": [
         "虚境商店-时序通行证-确认购买",
@@ -1081,10 +1087,8 @@
       ],
       "focus": {
         "Node.Recognition.Succeeded": "看到「×90」那张（90 张）",
-        "Node.Action.Succeeded": "长按「×90」那张卡"
-      },
-      "duration": 350,
-      "pre_delay": 200
+        "Node.Action.Succeeded": "点「×90」那张卡"
+      }
     },
     "虚境商店-找每周80": {
       "recognition": "OCR",
@@ -1098,8 +1102,9 @@
         "^\\s*80\\s*$",
         "^\\s*8\\s*0\\s*$"
       ],
-      "action": "LongPress",
-      "post_delay": 1000,
+      "action": "Click",
+      "pre_delay": 200,
+      "post_delay": 1300,
       "max_hit": 3,
       "next": [
         "虚境商店-时序通行证-还能买",
@@ -1108,10 +1113,8 @@
       ],
       "focus": {
         "Node.Recognition.Succeeded": "看到「80」那张（×10 虚境挑战卷）",
-        "Node.Action.Succeeded": "长按「80」那张卡，打开购买窗"
-      },
-      "duration": 350,
-      "pre_delay": 200
+        "Node.Action.Succeeded": "点「80」那张卡，打开购买窗"
+      }
     },
     "虚境商店-列表下滑": {
       "recognition": "DirectHit",
@@ -1652,7 +1655,7 @@
         "确定",
         "[確确]定"
       ],
-      "action": "LongPress",
+      "action": "Click",
       "pre_delay": 200,
       "post_delay": 1000,
       "max_hit": 6,
@@ -1664,8 +1667,7 @@
       "focus": {
         "Node.Recognition.Succeeded": "看到减负确认弹窗的「確定」按钮",
         "Node.Action.Succeeded": "点「確定」确认减负"
-      },
-      "duration": 300
+      }
     },
     "模拟作战室-已进入模拟作战室": {
       "next": [
@@ -1810,12 +1812,12 @@
       ],
       "action": "Click",
       "pre_delay": 200,
-      "post_delay": 800,
+      "post_delay": 1500,
       "max_hit": 4,
       "next": [
         "繁中-吼姆-周期页已打开",
-        "繁中-吼姆-回到列表顶部",
-        "繁中-吼姆-点周期页签"
+        "繁中-吼姆-点周期页签",
+        "繁中-吼姆-回到列表顶部"
       ],
       "focus": {
         "Node.Recognition.Succeeded": "看到「周期」子页签",
@@ -1971,9 +1973,10 @@
         "领取",
         "^领取$"
       ],
-      "action": "LongPress",
-      "post_delay": 1000,
-      "max_hit": 4,
+      "action": "Click",
+      "pre_delay": 200,
+      "post_delay": 1500,
+      "max_hit": 6,
       "next": [
         "繁中-吼姆-已购成功",
         "繁中-吼姆秘宝-网格内有售罄",
@@ -1989,9 +1992,7 @@
       "expected_replace": [
         "^\\s*免費\\s*$",
         "^\\s*免费\\s*$"
-      ],
-      "duration": 350,
-      "pre_delay": 200
+      ]
     },
     "繁中-吼姆-领取确认弹窗": {
       "recognition": "OCR",
@@ -2007,7 +2008,8 @@
         "確認",
         "确认"
       ],
-      "action": "LongPress",
+      "action": "Click",
+      "pre_delay": 200,
       "post_delay": 1500,
       "max_hit": 3,
       "next": [
@@ -2020,8 +2022,7 @@
       "focus": {
         "Node.Recognition.Succeeded": "领取后出现确认弹窗",
         "Node.Action.Succeeded": "点确认完成领取"
-      },
-      "duration": 350
+      }
     },
     "繁中-吼姆-领取未确认": {
       "recognition": "DirectHit",
@@ -2058,13 +2059,14 @@
     },
     "繁中-吼姆-关闭弹窗": {
       "recognition": "DirectHit",
-      "action": "LongPress",
+      "action": "Click",
       "target": [
         1020,
         78,
         60,
         46
       ],
+      "pre_delay": 200,
       "post_delay": 1000,
       "max_hit": 3,
       "next": [
@@ -2075,9 +2077,7 @@
       ],
       "focus": {
         "Node.Action.Succeeded": "关闭领取后的弹窗"
-      },
-      "duration": 300,
-      "pre_delay": 200
+      }
     },
     "繁中-吼姆-回到列表顶部": {
       "recognition": "DirectHit",
@@ -2173,6 +2173,7 @@
     },
     "每日晶体核心-点击购买": {
       "max_hit": 3,
+      "pre_delay": 200,
       "post_delay": 1400,
       "next": [
         "每日晶体核心-已售空",
@@ -2183,9 +2184,7 @@
       "focus": {
         "Node.Action.Succeeded": "点「购买」"
       },
-      "action": "LongPress",
-      "duration": 350,
-      "pre_delay": 200
+      "action": "Click"
     },
     "繁中-晶体核心-购买未确认": {
       "recognition": "DirectHit",
@@ -2234,10 +2233,10 @@
     "繁中-晶体核心-购买成功提示": {
       "recognition": "OCR",
       "roi": [
-        280,
-        400,
-        720,
-        130
+        240,
+        260,
+        800,
+        260
       ],
       "expected": [
         "您已購買成功",
@@ -2250,7 +2249,7 @@
       "post_delay": 400,
       "next": [
         "每日晶体核心-已售空",
-        "繁中-晶体核心-购买未确认"
+        "每日晶体核心-收工返回"
       ],
       "focus": {
         "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [每日晶体核心] 看到「您已購買成功」提示</font>"
@@ -2314,12 +2313,16 @@
     "点击虚境商店": {
       "action": "Click",
       "pre_delay": 200,
-      "post_delay": 800
+      "post_delay": 1300
     },
     "点击玩法商店": {
       "action": "Click",
       "pre_delay": 200,
-      "post_delay": 800
+      "post_delay": 1300
+    },
+    "点击进入任务领取界面-文字偏移": {
+      "pre_delay": 200,
+      "post_delay": 1200
     },
     "商店购买通用-主菜单点击家园": {
       "action": "Click",
@@ -2407,14 +2410,12 @@
       "post_delay": 800
     },
     "每日晶体核心-点击晶体核心价格": {
-      "action": "LongPress",
-      "duration": 300,
+      "action": "Click",
       "pre_delay": 200,
-      "post_delay": 1000
+      "post_delay": 1200
     },
     "每日晶体核心-点击最大": {
-      "action": "LongPress",
-      "duration": 300,
+      "action": "Click",
       "pre_delay": 200,
       "post_delay": 1000,
       "max_hit": 2
@@ -2481,10 +2482,9 @@
       "expected": [
         "最大"
       ],
-      "action": "LongPress",
-      "duration": 300,
+      "action": "Click",
       "pre_delay": 200,
-      "post_delay": 900,
+      "post_delay": 1300,
       "max_hit": 2,
       "next": [
         "虚境商店-时序通行证-确认购买"

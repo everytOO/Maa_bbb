@@ -987,86 +987,114 @@ def classify_runs(log=print):
         cur = new_run(entry, full_ts, hms, tid)
         runs.append(cur)
 
-    # 1) 逐行扫描 maafw.log，还原每个任务的完整生命周期与异常线索
-    with open(lg, encoding='utf-8', errors='ignore') as f:
-        for line in f:
-            tm = ts_pat.match(line)
-            full_ts = tm.group(1) if tm else ''
-            hms = full_ts[11:19] if len(full_ts) >= 19 else ''
+    # 1) 检查是否存在「同一轮运行途中被日志大小上限切走」的轮转备份 maafw.bak.*.log
+    # 为什么需要拼接：maafw.log 达到 ~17MB 时会自动轮转改名为 maafw.bak.*.log，只读 maafw.log 会丢失前半轮任务
+    log_files = []
+    dbg_dir = os.path.join(APP, 'debug')
+    baks = sorted(
+        (os.path.join(dbg_dir, fn) for fn in os.listdir(dbg_dir)
+         if fn.startswith('maafw.bak.') and fn.endswith('.log')),
+        key=lambda p: os.path.getmtime(p),
+    )
+    if baks:
+        newest_bak = baks[-1]
+        first_ts = None
+        with open(lg, encoding='utf-8', errors='ignore') as f:
+            for _ in range(200):
+                ln = f.readline()
+                if not ln:
+                    break
+                tm0 = ts_pat.match(ln)
+                if tm0:
+                    first_ts = _parse_ts(tm0.group(1))
+                    break
+        bak_mtime = datetime.datetime.fromtimestamp(os.path.getmtime(newest_bak))
+        ref_ts = first_ts or datetime.datetime.fromtimestamp(os.path.getmtime(lg))
+        if abs((ref_ts - bak_mtime).total_seconds()) <= 1200:
+            log_files.append(newest_bak)
+    log_files.append(lg)
 
-            # 兼容 MaaFramework v5（Tasker.Task.Starting）与旧版 v4（task start:）
-            if '[msg=Tasker.Task.Starting]' in line:
+    # 按文件顺序逐行扫描日志，还原每个任务的完整生命周期与异常线索
+    for log_path in log_files:
+        with open(log_path, encoding='utf-8', errors='ignore') as f:
+            for line in f:
+                tm = ts_pat.match(line)
+                full_ts = tm.group(1) if tm else ''
+                hms = full_ts[11:19] if len(full_ts) >= 19 else ''
+
+                # 兼容 MaaFramework v5（Tasker.Task.Starting）与旧版 v4（task start:）
+                if '[msg=Tasker.Task.Starting]' in line:
+                    d = details(line)
+                    if d and d.get('entry'):
+                        handle_task_start(d['entry'], d.get('task_id'), full_ts, hms)
+                    continue
+                m_old = re.search(r'task start:.*"entry":"([^"]+)"', line)
+                if m_old:
+                    m_tid = re.search(r'"task_id"\s*:\s*(\d+)', line)
+                    tid = int(m_tid.group(1)) if m_tid else None
+                    handle_task_start(m_old.group(1), tid, full_ts, hms)
+                    continue
+
+                # 任务已结束（succeeded / failed）后不再接收后续无关日志，防止耗时把关软件前的空闲时间也算进去
+                if cur is None or cur['status'] != 'running':
+                    continue
+
+                # 任务仍在进行中时持续推进最后活动时间
+                if full_ts:
+                    cur['ts1'] = full_ts
+                    cur['t1'] = hms
+
+                # 捕获超时警告：Task timeout [pretask.name=xxx] [duration_since(start_clock)=20271ms]
+                if 'Task timeout' in line:
+                    m_tn = re.search(r'\[pretask\.name=([^\]]+)\]', line)
+                    m_ms = re.search(r'\[duration_since\(start_clock\)=(\d+)ms\]', line)
+                    if m_tn:
+                        cur['timeout_node'] = m_tn.group(1)
+                    if m_ms:
+                        cur['timeout_ms'] = int(m_ms.group(1))
+                    continue
+
+                # 捕获重试上限：max_hit reached [data.name=xxx]
+                if 'max_hit reached' in line:
+                    m_mh = re.search(r'\[data\.name=([^\]]+)\]', line)
+                    if m_mh:
+                        nm = m_mh.group(1)
+                        cur['max_hits'][nm] = cur['max_hits'].get(nm, 0) + 1
+                    continue
+
+                # 捕获错误截图路径：save on error to ./debug/on_error/xxx.png
+                if 'save on error to ' in line:
+                    m_sc = re.search(r'save on error to\s+(\S+)', line)
+                    if m_sc:
+                        cur['error_shot'] = m_sc.group(1).lstrip('./').lstrip('.\\')
+                    continue
+
+                if '[msg=' not in line:
+                    continue
                 d = details(line)
-                if d and d.get('entry'):
-                    handle_task_start(d['entry'], d.get('task_id'), full_ts, hms)
-                continue
-            m_old = re.search(r'task start:.*"entry":"([^"]+)"', line)
-            if m_old:
-                m_tid = re.search(r'"task_id"\s*:\s*(\d+)', line)
-                tid = int(m_tid.group(1)) if m_tid else None
-                handle_task_start(m_old.group(1), tid, full_ts, hms)
-                continue
+                if not d:
+                    continue
 
-            # 任务已结束（succeeded / failed）后不再接收后续无关日志，防止耗时把关软件前的空闲时间也算进去
-            if cur is None or cur['status'] != 'running':
-                continue
-
-            # 任务仍在进行中时持续推进最后活动时间
-            if full_ts:
-                cur['ts1'] = full_ts
-                cur['t1'] = hms
-
-            # 捕获超时警告：Task timeout [pretask.name=xxx] [duration_since(start_clock)=20271ms]
-            if 'Task timeout' in line:
-                m_tn = re.search(r'\[pretask\.name=([^\]]+)\]', line)
-                m_ms = re.search(r'\[duration_since\(start_clock\)=(\d+)ms\]', line)
-                if m_tn:
-                    cur['timeout_node'] = m_tn.group(1)
-                if m_ms:
-                    cur['timeout_ms'] = int(m_ms.group(1))
-                continue
-
-            # 捕获重试上限：max_hit reached [data.name=xxx]
-            if 'max_hit reached' in line:
-                m_mh = re.search(r'\[data\.name=([^\]]+)\]', line)
-                if m_mh:
-                    nm = m_mh.group(1)
-                    cur['max_hits'][nm] = cur['max_hits'].get(nm, 0) + 1
-                continue
-
-            # 捕获错误截图路径：save on error to ./debug/on_error/xxx.png
-            if 'save on error to ' in line:
-                m_sc = re.search(r'save on error to\s+(\S+)', line)
-                if m_sc:
-                    cur['error_shot'] = m_sc.group(1).lstrip('./').lstrip('.\\')
-                continue
-
-            if '[msg=' not in line:
-                continue
-            d = details(line)
-            if not d:
-                continue
-
-            # 任务级结束事件：定格结束时间戳，不再吃进后续空闲日志
-            if '[msg=Tasker.Task.Succeeded]' in line:
-                cur['status'] = 'succeeded'
-                if full_ts:
-                    cur['ts1'] = full_ts
-                    cur['t1'] = hms
-            elif '[msg=Tasker.Task.Failed]' in line:
-                cur['status'] = 'failed'
-                if full_ts:
-                    cur['ts1'] = full_ts
-                    cur['t1'] = hms
-            elif '[msg=Node.PipelineNode.Failed]' in line:
-                cur['failed_node'] = d.get('name') or cur['failed_node']
-            elif '[msg=Node.Action.Succeeded]' in line:
-                # 统计真实点击/滑动等动作次数：用来抓「没报错但其实 0 动作空过」的情况
-                ad = d.get('action_details') or {}
-                if ad.get('action') not in (None, 'DoNothing'):
-                    cur['acts'] += 1
-            elif '[msg=Node.Recognition.Succeeded]' in line:
-                cur['events'].append((d.get('name') or '', d.get('focus') or {}))
+                # 任务级结束事件：定格结束时间戳，不再吃进后续空闲日志
+                if '[msg=Tasker.Task.Succeeded]' in line:
+                    cur['status'] = 'succeeded'
+                    if full_ts:
+                        cur['ts1'] = full_ts
+                        cur['t1'] = hms
+                elif '[msg=Tasker.Task.Failed]' in line:
+                    cur['status'] = 'failed'
+                    if full_ts:
+                        cur['ts1'] = full_ts
+                        cur['t1'] = hms
+                elif '[msg=Node.PipelineNode.Failed]' in line:
+                    cur['failed_node'] = d.get('name') or cur['failed_node']
+                elif '[msg=Node.Action.Succeeded]' in line:
+                    # 统计真实点击/滑动等动作次数：用来抓「没报错但其实 0 动作空过」的情况
+                    ad = d.get('action_details') or {}
+                    if ad.get('action') not in (None, 'DoNothing'):
+                        cur['acts'] += 1
+                elif '[msg=Node.Recognition.Succeeded]' in line:
+                    cur['events'].append((d.get('name') or '', d.get('focus') or {}))
 
     if not runs:
         log('maafw.log 中未找到任何任务执行记录')
@@ -1160,7 +1188,25 @@ def classify_runs(log=print):
         elif r.get('acts', 0) == 0:
             verdict = '⚠ 可疑：0动作'
         else:
-            verdict = '✅ 正常完成'
+            # 即使 Tasker 返回 Succeeded，也必须核查命中的业务结局节点，如实区分：未确认 / 缺资源 / 纯跳过 / 真做成
+            node_names = [n for n, _ in r['events'] if n]
+            unconfirmed_kws = ('领取未确认', '购买未确认', '未检测到减负异常提示', '尝试多次未找到已完成标志')
+            resource_kws = ('金币不足', '关闭获取小提示', '休假券不足', '挑战书不足', '挑战书是否为0', '资源不足', '体力不足', '无体力药', '次数不足', '无法派遣的S+任务')
+            done_kws = ('奖励领取成功弹窗', '确认奖励', '确认远征奖励领取', '远征派遣结束', '有可提取的溢出体力',
+                        '点一下领取金币', '可以打工', '打工-领奖励-有可领取奖励', '购买后弹窗处理', '购买成功提示',
+                        '收工返回', '已购成功', '已购确认', '确认购买', '减负已确认', '确认减负奖励', '点击分享',
+                        '奖励获得弹窗-结束任务', '有可领取邮件', '舰团活跃奖励-奖励可领取')
+            skip_kws = ('无可领取', '不可领取', '已购空', '已售空', '已买满', '数量已满', '今日已买过', '静默结束',
+                        '打不了工', '无秘宝可领取', '今日无需再减负', '未开启', '已领取完毕', '点击领取后领取失败',
+                        '奖励未满但已无可领取', '可提取体力为0', '无可减负条件', '无模拟作战室可点击', '已发布需求', '没货')
+            if any(any(k in n for k in unconfirmed_kws) for n in node_names):
+                verdict = '⚠ 未确认/疑似未生效'
+            elif any(any(k in n for k in resource_kws) for n in node_names) and not any(any(k in n for k in done_kws) for n in node_names):
+                verdict = '⚠ 资源/条件不足'
+            elif any(any(k in n for k in skip_kws) for n in node_names) and not any(any(k in n for k in done_kws) for n in node_names):
+                verdict = '⏭ 正常跳过'
+            else:
+                verdict = '✅ 正常完成'
 
         meaningful = [n for n, _ in r['events'] if n and n not in skip_nodes]
         last = meaningful[-1] if meaningful else '（无节点命中）'
@@ -1185,7 +1231,7 @@ def classify_runs(log=print):
     hdr = f'—— 最近一轮任务执行体检报告（{sess_start} 起）——' if sess_start else '—— 最近一轮任务执行体检报告 ——'
     log(hdr)
     for o in out:
-        log(f"  {o['time']}  {o['verdict']:<12s} {o['entry']}   "
+        log(f"  {o['time']}  {o['verdict']:<14s} {o['entry']}   "
             f"(耗时 {o['duration']:.1f}s，动作 {o['acts']} 次，最后：{o['last']})")
         # 失败或超时的任务附带卡点节点定位
         bad_node = o['timeout_node'] or o['failed_node']
@@ -1199,15 +1245,15 @@ def classify_runs(log=print):
         if o['error_shot']:
             log(f"      ↳ 错误截图：{o['error_shot']}")
 
-    n_ok = cnt.get('✅ 正常完成', 0) + cnt.get('正常跳过（没东西可做）', 0) + cnt.get('正常收工', 0)
-    n_warn = cnt.get('⚠ 可疑：0动作', 0) + cnt.get('⚠ 中途中断', 0)
-    n_res = sum(v for k, v in cnt.items() if k.startswith('资源不足') or k.startswith('条件不满足'))
+    n_ok = cnt.get('✅ 正常完成', 0) + cnt.get('⏭ 正常跳过', 0) + cnt.get('正常跳过（没东西可做）', 0) + cnt.get('正常收工', 0)
+    n_warn = cnt.get('⚠ 可疑：0动作', 0) + cnt.get('⚠ 中途中断', 0) + cnt.get('⚠ 未确认/疑似未生效', 0)
+    n_res = cnt.get('⚠ 资源/条件不足', 0) + sum(v for k, v in cnt.items() if k.startswith('资源不足') or k.startswith('条件不满足'))
     n_timeout = cnt.get('⏱ 超时卡住', 0)
     n_fail = cnt.get('❌ 执行失败', 0) + cnt.get('⏹ 中止/看门狗止损', 0)
     log('—— 汇总 ——')
     for k, v in cnt.most_common():
         log(f"  {k}：{v} 个")
-    log(f"共 {len(out)} 个任务（总耗时 {total_dur:.1f}s）：正常 {n_ok}、待留意(0动作/中断) {n_warn}、"
+    log(f"共 {len(out)} 个任务（总耗时 {total_dur:.1f}s）：正常/跳过 {n_ok}、待留意(未确认/0动作/中断) {n_warn}、"
         f"资源/条件不足 {n_res}、超时卡住 {n_timeout}、失败/中止 {n_fail}。")
     return out
 

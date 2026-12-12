@@ -81,6 +81,88 @@ TRIVIAL_END_NODES = (
     "点击返回主菜单",
 )
 
+# 业务结局如实分级关键字（用于即使框架返回 Succeeded，也能诚实区分：真实做成 / 正常跳过 / 缺资源 / 未确认）
+UNCONFIRMED_NODE_KEYWORDS = (
+    "领取未确认",
+    "购买未确认",
+    "未检测到减负异常提示",
+    "尝试多次未找到已完成标志",
+)
+RESOURCE_NODE_KEYWORDS = (
+    "金币不足",
+    "关闭获取小提示",
+    "休假券不足",
+    "挑战书不足",
+    "挑战书是否为0",
+    "资源不足",
+    "体力不足",
+    "无体力药",
+    "次数不足",
+    "无法派遣的S+任务",
+)
+# 注意：凭证检查-有可领取奖励 只是探测点位，不代表真的领到东西，故这里只列「已确认落袋/动作成功」的节点关键字
+ACTION_DONE_NODE_KEYWORDS = (
+    "奖励领取成功弹窗",
+    "确认奖励",
+    "确认远征奖励领取",
+    "远征派遣结束",
+    "有可提取的溢出体力",
+    "点一下领取金币",
+    "可以打工",
+    "打工-领奖励-有可领取奖励",
+    "购买后弹窗处理",
+    "购买成功提示",
+    "收工返回",
+    "已购成功",
+    "已购确认",
+    "确认购买",
+    "减负已确认",
+    "确认减负奖励",
+    "点击分享",
+    "奖励获得弹窗-结束任务",
+    "有可领取邮件",
+    "舰团活跃奖励-奖励可领取",
+)
+SKIP_NODE_KEYWORDS = (
+    "无可领取",
+    "不可领取",
+    "已购空",
+    "已售空",
+    "已买满",
+    "数量已满",
+    "今日已买过",
+    "静默结束",
+    "打不了工",
+    "无秘宝可领取",
+    "今日无需再减负",
+    "未开启",
+    "已领取完毕",
+    "点击领取后领取失败",
+    "奖励未满但已无可领取",
+    "可提取体力为0",
+    "无可减负条件",
+    "无模拟作战室可点击",
+    "已发布需求",
+    "没货",
+)
+
+
+def _classify_succeeded_outcome(hit_nodes: list[str], real_actions: int) -> str:
+    """根据任务实际命中的业务节点与真实动作数，给出诚实不粉饰的最终结论。"""
+    if real_actions == 0:
+        return "⚠ 可疑：0动作"
+    has_unconfirmed = any(any(k in n for k in UNCONFIRMED_NODE_KEYWORDS) for n in hit_nodes)
+    if has_unconfirmed:
+        return "⚠ 未确认/疑似未生效"
+    has_action_done = any(any(k in n for k in ACTION_DONE_NODE_KEYWORDS) for n in hit_nodes)
+    has_resource = any(any(k in n for k in RESOURCE_NODE_KEYWORDS) for n in hit_nodes)
+    if has_resource and not has_action_done:
+        return "⚠ 资源/条件不足"
+    has_skip = any(any(k in n for k in SKIP_NODE_KEYWORDS) for n in hit_nodes)
+    if has_skip and not has_action_done:
+        return "⏭ 正常跳过"
+    return "✅ 正常完成"
+
 
 # ============================================================================
 # 辅助数据结构与 Context 事件桥接
@@ -114,6 +196,8 @@ class _TaskRunState:
     seen_node_start_ids: set[int] = field(default_factory=set)
     seen_node_done_ids: set[int] = field(default_factory=set)
     seen_action_ids: set[int] = field(default_factory=set)
+    # 按执行顺序记录本次任务命中的节点（去重保留首次顺序），供最终结论如实分级
+    hit_nodes: list[str] = field(default_factory=list)
 
 
 def _format_clock(epoch: float) -> str:
@@ -414,17 +498,15 @@ class TaskMonitorSink(TaskerEventSink):
         # 关联本次任务时间窗内新生成的 on_error 错误截图
         state.error_shots = self._collect_recent_error_shots(state.start_epoch, now)
 
-        # 统一判定清晰可读的任务结论
+        # 统一判定清晰可读且如实的任务结论（区分：正常做成 / 正常跳过 / 缺资源 / 未确认 / 失败止损）
         if state.watchdog_reason == "loop":
             state.verdict = "🔁 死循环看门狗止损"
         elif state.watchdog_reason == "timeout":
             state.verdict = "⏱ 超时看门狗止损"
         elif state.status == "failed":
             state.verdict = "❌ 执行失败"
-        elif state.real_actions == 0:
-            state.verdict = "⚠ 可疑：0动作"
         else:
-            state.verdict = "✅ 正常完成"
+            state.verdict = _classify_succeeded_outcome(state.hit_nodes, state.real_actions)
 
         dur = max(0.0, now - state.start_epoch)
         last_txt = state.last_node or "无命中节点"
@@ -442,7 +524,7 @@ class TaskMonitorSink(TaskerEventSink):
                 logger.error(f"  ↳ 看门狗详情: {state.watchdog_detail}")
             if state.error_shots:
                 logger.error(f"  ↳ 错误截图: {', '.join(state.error_shots)}")
-        elif state.real_actions == 0:
+        elif state.verdict.startswith("⚠"):
             logger.warning(summary_line)
         else:
             logger.info(summary_line)
@@ -498,6 +580,8 @@ class TaskMonitorSink(TaskerEventSink):
                     if node_id in state.seen_node_done_ids:
                         return
                     state.seen_node_done_ids.add(node_id)
+                if name not in state.hit_nodes:
+                    state.hit_nodes.append(name)
                 if name not in TRIVIAL_END_NODES:
                     state.last_node = name
                     # 节点一旦成功推进，说明刚才的 NextList 等待已经解开，重置卡住计数器
@@ -665,8 +749,12 @@ class TaskMonitorSink(TaskerEventSink):
                 if nd is None:
                     continue
                 nm = _get_field(nd, "name", "") or ""
-                if nm and nm not in TRIVIAL_END_NODES:
-                    state.last_node = str(nm)
+                if nm:
+                    nm_s = str(nm)
+                    if nm_s not in state.hit_nodes:
+                        state.hit_nodes.append(nm_s)
+                    if nm_s not in TRIVIAL_END_NODES:
+                        state.last_node = nm_s
                 act = _extract_action_type(nd)
                 if act not in (None, "DoNothing", ""):
                     aid = _extract_action_id(nd)
