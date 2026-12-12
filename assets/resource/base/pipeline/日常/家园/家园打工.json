@@ -65,6 +65,9 @@
         "template": [
             "日常/家园/打工/处于打工界面-设置.png"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "已进入家园打工界面"
+        },
         "next": [
             "家园打工-领奖励-有可领取奖励",
             "家园打工-领奖励-无可领取奖励",
@@ -150,6 +153,9 @@
         "count": 7000,
         "action": "Click",
         "post_delay": 500,
+        "focus": {
+            "Node.Action.Succeeded": "一键派遣家园打工成功 → 返回主菜单"
+        },
         "next": [
             "家园打工-当前存在无法派遣的S+任务",
             "成功进入游戏主菜单",
@@ -176,6 +182,9 @@
             130
         ],
         "count": 7000,
+        "focus": {
+            "Node.Recognition.Succeeded": "当前无可派遣的家园打工 → 返回主菜单"
+        },
         "next": [
             "成功进入游戏主菜单",
             "[JumpBack]点击左上角返回",
@@ -202,6 +211,9 @@
         ],
         "count": 3000,
         "action": "Click",
+        "focus": {
+            "Node.Action.Succeeded": "领取已完成的家园打工奖励"
+        },
         "next": [
             "家园打工-是否可以打工判断",
             "家园打工-领奖励-无可领取奖励",
@@ -249,6 +261,9 @@
             110
         ],
         "count": 3000,
+        "focus": {
+            "Node.Recognition.Succeeded": "打工奖励已领完，检查一键打工"
+        },
         "next": [
             "家园打工-是否可以打工判断",
             "[JumpBack]家园打工-确认奖励",
@@ -308,6 +323,9 @@
             120,
             38
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "存在无法派遣的 S+ 打工任务，跳过并返回主菜单"
+        },
         "next": [
             "成功进入游戏主菜单",
             "家园打工-当前存在无法派遣的S+任务",

@@ -32,6 +32,9 @@
         "expected": [
             "家园小队"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "已进入家园，开始领取金币与溢出体力"
+        },
         "post_delay": 400,
         "pre_delay": 200,
         "action": "Click",
@@ -61,7 +64,10 @@
         ],
         "pre_delay": 200,
         "action": "LongPress",
-        "duration": 1000
+        "duration": 1000,
+        "focus": {
+            "Node.Action.Succeeded": "领取家园金币"
+        }
     },
     "家园资源领取-没有可领取金币了": {
         "roi": [
@@ -76,6 +82,9 @@
             "日常/家园/资源领取/家园-金币.png",
             "日常/家园/资源领取/金币-满溢.png"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "家园金币已领完，开始检查溢出体力"
+        },
         "next": [
             "家园资源领取-多余体力领取流程",
             "[JumpBack]家园资源领取-点击打开体力补充界面",
@@ -112,6 +121,9 @@
         "template": [
             "日常/家园/资源领取/可领取体力为0.png"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "无溢出体力可提取 → 返回主菜单"
+        },
         "next": [
             "成功进入游戏主菜单",
             "[JumpBack]舰长~真的要退出游戏吗-否",
@@ -132,6 +144,9 @@
             "取出体力"
         ],
         "action": "Click",
+        "focus": {
+            "Node.Action.Succeeded": "已提取家园溢出体力 → 返回主菜单"
+        },
         "next": [
             "成功进入游戏主菜单",
             "[JumpBack]舰长~真的要退出游戏吗-否",

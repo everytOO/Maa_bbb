@@ -61,6 +61,9 @@
         "expected": [
             "每日历练值"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "已进入任务界面，查找每周分享任务"
+        },
         "next": [
             "每周分享-已进入选画分享界面",
             "[JumpBack]每周分享-点击进入选画分享界面",
@@ -127,6 +130,9 @@
             "分享精选内容",
             "当期内容"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "已进入选画分享界面"
+        },
         "next": [
             "每周分享-已进入待分享界面",
             "每周分享-点击下载-仅模拟器会触发",
@@ -166,6 +172,9 @@
         "template": [
             "商店/每周/每周分享/准备点击复制分享.png"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "已选中分享画面，准备点击分享"
+        },
         "next": [
             "每周分享-点击分享",
             "每周分享-点击下载-仅模拟器会触发",
@@ -188,6 +197,9 @@
         "repeat_delay": 500,
         "pre_delay": 2500,
         "action": "Click",
+        "focus": {
+            "Node.Action.Succeeded": "已执行每周分享 → 返回主菜单"
+        },
         "next": [
             "成功进入游戏主菜单",
             "[JumpBack]点击左上角返回-长按一秒点击-延迟两秒",

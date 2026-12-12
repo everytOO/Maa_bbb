@@ -59,6 +59,9 @@
                 ]
             }
         },
+        "focus": {
+            "Node.Recognition.Succeeded": "已进入家园远征界面"
+        },
         "next": [
             "家园远征-有可领取的远征奖励",
             "家园远征-无可领取的远征奖励",
@@ -99,6 +102,9 @@
         "expected": [
             "开始远征"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "无待领取的家园远征奖励，准备一键派遣"
+        },
         "next": [
             "家园远征-次数不足",
             "家园远征-点击进行远征派遣",
@@ -120,6 +126,9 @@
         ],
         "pre_delay": 200,
         "action": "Click",
+        "focus": {
+            "Node.Action.Succeeded": "点击开始家园远征派遣"
+        },
         "next": [
             "家园远征-有可领取的远征奖励",
             "家园远征-次数不足",
@@ -232,6 +241,9 @@
         "expected": [
             "远征中"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "家园远征派遣结束 → 返回主菜单"
+        },
         "next": [
             "返回主页后强制结束任务",
             "[JumpBack]点击返回主菜单",
@@ -249,6 +261,9 @@
         "expected": [
             "体力补充"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "家园远征体力不足，按配置处理"
+        },
         "next": [
             "家园远征-远征派遣结束",
             "家园远征-无体力药",
@@ -302,6 +317,9 @@
             "暂无可以用来补充体力用的消耗品",
             "使用少量水晶换取体力点"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "体力药已用尽，结束家园远征 → 返回主菜单"
+        },
         "next": [
             "返回主页后强制结束任务",
             "[JumpBack]点击返回主菜单",
@@ -384,7 +402,10 @@
             522,
             267,
             45
-        ]
+        ],
+        "focus": {
+            "Node.Recognition.Succeeded": "已确认领取家园远征奖励"
+        }
     },
     "家园远征-点击进入远征": {
         "roi": [

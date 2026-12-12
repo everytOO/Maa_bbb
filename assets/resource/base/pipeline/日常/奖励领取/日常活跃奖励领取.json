@@ -74,6 +74,9 @@
                 ]
             }
         },
+        "focus": {
+            "Node.Recognition.Succeeded": "已进入活跃度奖励界面，开始检查各段奖励"
+        },
         //检查各个奖励档位，共五档
         "next": [
             "日常活跃-今日奖励已领取完毕",
@@ -107,7 +110,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Failed": "舰长您已经达成了所有历练值奖励，请明日再来"
+            "Node.Recognition.Succeeded": "今日历练值活跃奖励已全部领取完毕，请明日再来"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -144,7 +147,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Failed": "活跃奖励未满但已经没有可领取的奖励了"
+            "Node.Recognition.Succeeded": "当前阶段奖励未解锁，已无可领取的活跃奖励 → 返回主菜单"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -176,7 +179,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Failed": "活跃奖励未满但已经没有可领取的奖励了"
+            "Node.Recognition.Succeeded": "活跃奖励未满且当前已无可领取奖励 → 返回主菜单"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -207,9 +210,6 @@
                 ],
                 "count": 750
             }
-        },
-        "focus": {
-            "Node.Recognition.Failed": "第一段奖励未解锁"
         },
         //检查是否已领取
         "next": [
@@ -257,6 +257,9 @@
         },
         "action": "Click",
         "post_delay": 500,
+        "focus": {
+            "Node.Action.Succeeded": "尝试领取第一段活跃度奖励"
+        },
         "next": [
             "日常活跃-奖励检查-点击领取后领取失败",
             "日常活跃-奖励检查-奖励领取成功弹窗",
@@ -287,9 +290,6 @@
                 ],
                 "count": 750
             }
-        },
-        "focus": {
-            "Node.Recognition.Failed": "第二段奖励未解锁"
         },
         //检查是否已领取
         "next": [
@@ -336,6 +336,9 @@
         },
         "action": "Click",
         "post_delay": 500,
+        "focus": {
+            "Node.Action.Succeeded": "尝试领取第二段活跃度奖励"
+        },
         "next": [
             "日常活跃-奖励检查-点击领取后领取失败",
             "日常活跃-奖励检查-奖励领取成功弹窗",
@@ -365,9 +368,6 @@
                 ],
                 "count": 750
             }
-        },
-        "focus": {
-            "Node.Recognition.Failed": "第三段奖励未解锁"
         },
         //检查是否已领取
         "next": [
@@ -413,6 +413,9 @@
         },
         "action": "Click",
         "post_delay": 500,
+        "focus": {
+            "Node.Action.Succeeded": "尝试领取第三段活跃度奖励"
+        },
         "next": [
             "日常活跃-奖励检查-点击领取后领取失败",
             "日常活跃-奖励检查-奖励领取成功弹窗",
@@ -443,9 +446,6 @@
                 ],
                 "count": 750
             }
-        },
-        "focus": {
-            "Node.Recognition.Failed": "第四段奖励未解锁"
         },
         //检查是否已领取
         "next": [
@@ -490,6 +490,9 @@
         },
         "action": "Click",
         "post_delay": 500,
+        "focus": {
+            "Node.Action.Succeeded": "尝试领取第四段活跃度奖励"
+        },
         "next": [
             "日常活跃-奖励检查-点击领取后领取失败",
             "日常活跃-奖励检查-奖励领取成功弹窗",
@@ -521,9 +524,6 @@
                 "count": 750
             }
         },
-        "focus": {
-            "Node.Recognition.Failed": "第五段奖励未解锁"
-        },
         //检查是否已领取
         "next": [
             "日常活跃-奖励检查-第五段-已领取",
@@ -546,7 +546,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Failed": "活跃奖励领取完毕"
+            "Node.Recognition.Succeeded": "五段活跃奖励已全部领取完毕 → 返回主菜单"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -570,6 +570,9 @@
         },
         "action": "Click",
         "post_delay": 500,
+        "focus": {
+            "Node.Action.Succeeded": "尝试领取第五段活跃度奖励"
+        },
         "next": [
             "日常活跃-奖励检查-点击领取后领取失败",
             "日常活跃-奖励检查-奖励领取成功弹窗",
@@ -603,6 +606,9 @@
                     56
                 ]
             }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "成功领取活跃度奖励"
         },
         "next": [
             "日常活跃-已进入活跃度奖励领取界面",

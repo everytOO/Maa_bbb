@@ -79,6 +79,9 @@
             "作战奖励",
             "作战商店"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "已进入任务界面，开始检查每日任务奖励"
+        },
         "next": [
             "[JumpBack]每日任务奖励领取-误触-任务概况弹窗",
             "[JumpBack]点击空白位置关闭",
@@ -151,6 +154,9 @@
         ],
         "count": 2000,
         "method": 4,
+        "focus": {
+            "Node.Recognition.Succeeded": "每日任务已无可领取项，转入活跃度奖励检查"
+        },
         "next": [
             "[JumpBack]每日任务奖励领取-误触-任务概况弹窗",
             "[JumpBack]点击空白位置关闭",
@@ -180,6 +186,9 @@
         "count": 3000,
         "method": 4,
         "action": "Click",
+        "focus": {
+            "Node.Action.Succeeded": "点击一键领取每日任务奖励"
+        },
         "next": [
             "每日奖励领取-已处于每日任务领取界面"
         ]
@@ -202,6 +211,9 @@
             126,
             24
         ],
+        "focus": {
+            "Node.Action.Succeeded": "点击领取每日任务奖励"
+        },
         "next": [
             "每日奖励领取-已处于每日任务领取界面"
         ]
@@ -225,6 +237,9 @@
             83,
             34
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "已确认领取每日任务奖励"
+        },
         "post_delay": 1000
     },
     "点击进入每日任务界面": {

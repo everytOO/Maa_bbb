@@ -554,7 +554,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Succeeded": "精英凭证已开启，开始检查进阶凭证奖励领取状态"
+            "Node.Recognition.Succeeded": "精英凭证已开启，开始检查精英凭证奖励领取状态"
         },
         "next": [
             "凭证奖励领取-精英凭证检查-无可领取奖励",

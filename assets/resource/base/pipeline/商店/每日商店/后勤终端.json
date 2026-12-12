@@ -32,7 +32,10 @@
         "expected": [
             "后勤终端"
         ],
-        "action": "Click"
+        "action": "Click",
+        "focus": {
+            "Node.Action.Succeeded": "进入后勤终端"
+        }
     },
     "后勤终端-已进入后勤终端": {
         "roi": [
@@ -85,6 +88,9 @@
             79,
             52
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "后勤终端购买成功，关闭提示弹窗"
+        },
         "next": [
             "后勤终端-碎片溢出处理-夹心版",
             "后勤终端-已滑动至最底部",
@@ -131,6 +137,9 @@
         ],
         "action": "Click",
         "post_delay": 1000,
+        "focus": {
+            "Node.Action.Succeeded": "选中所选货币商品准备购买"
+        },
         "next": [
             "后勤终端-碎片溢出处理-夹心版",
             "后勤终端-已滑动至最底部",
@@ -152,6 +161,9 @@
             "商店/每日/后勤终端/星石货币.png"
         ],
         "inverse": true,
+        "focus": {
+            "Node.Recognition.Succeeded": "后勤终端所选货币商品已购空 → 返回主菜单"
+        },
         "next": [
             "成功进入游戏主菜单",
             "[JumpBack]点击返回主菜单",
@@ -174,6 +186,9 @@
         ],
         "post_delay": 1000,
         "action": "Click",
+        "focus": {
+            "Node.Action.Succeeded": "确认购买后勤终端商品"
+        },
         "next": [
             "后勤终端-资源不足提示",
             "后勤终端-碎片溢出处理-夹心版",

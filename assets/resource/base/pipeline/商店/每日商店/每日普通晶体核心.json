@@ -78,6 +78,9 @@
         "template": [
             "商店/每日/40晶体核心/已进入晶体核心购买界面.png"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "已打开晶体核心购买弹窗"
+        },
         "post_delay": 1500,
         "next": [
             "每日晶体核心-金币不足",

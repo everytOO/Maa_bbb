@@ -111,6 +111,9 @@
         ],
         "pre_delay": 250,
         "post_delay": 250,
+        "focus": {
+            "Node.Recognition.Succeeded": "已进入材料远征界面"
+        },
         "next": [
             "材料远征-未远征",
             "材料远征-已远征",
@@ -192,6 +195,9 @@
         "expected": [
             "体力补充"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "材料远征体力不足，按配置处理"
+        },
         "next": [
             "材料远征-未远征",
             "材料远征-已远征",
@@ -268,7 +274,10 @@
             528,
             81,
             35
-        ]
+        ],
+        "focus": {
+            "Node.Recognition.Succeeded": "已领取材料远征减负奖励"
+        }
     },
     "材料远征-已远征": {
         // "roi": [
@@ -287,6 +296,9 @@
         "expected": [
             "次数已耗"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "材料远征已完成/已派遣 → 返回主菜单"
+        },
         "next": [
             "返回主页后强制结束任务",
             "[JumpBack]相关资源下载-取消",

@@ -10,7 +10,10 @@
         "expected": [
             "领取"
         ],
-        "action": "Click"
+        "action": "Click",
+        "focus": {
+            "Node.Action.Succeeded": "领取月份每日登录奖励"
+        }
     },
     "领取签到奖励": {
         "roi": [
@@ -29,7 +32,10 @@
             520,
             114,
             27
-        ]
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "领取每日签到奖励"
+        }
     },
     "领取一切": {
         "roi": [
@@ -42,7 +48,10 @@
         "expected": [
             "领取"
         ],
-        "action": "Click"
+        "action": "Click",
+        "focus": {
+            "Node.Action.Succeeded": "领取登录奖励弹窗"
+        }
     },
     "领取一切确认": {
         "roi": [
