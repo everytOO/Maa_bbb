@@ -942,15 +942,17 @@ def classify_runs(log=print):
         except Exception:
             return None
 
-    def new_run(entry, full_ts, hms):
+    def new_run(entry, full_ts, hms, task_id=None):
         """初始化一条任务执行记录的骨架字典。"""
         return {
             'entry': entry,
+            'task_id': task_id,        # MaaFramework task_id（仅用于相邻重复开始事件去重，不跨重启沿用）
             't': hms,                  # 时分秒（用于展示与简短比对）
             'ts': full_ts,             # 开始完整时间戳 YYYY-MM-DD HH:MM:SS(.mmm)
             'ts1': full_ts,            # 结束完整时间戳
             't1': hms,                 # 结束时分秒
             'status': 'running',       # succeeded / failed / running
+            'stopped': False,          # 是否在结束瞬间遭遇 MaaTaskerPostStop 强制中止
             'acts': 0,                 # 真实有效动作次数（不含 DoNothing）
             'events': [],              # [(节点名, focus字典), ...]
             'failed_node': None,       # Node.PipelineNode.Failed 记录的失败节点
@@ -961,10 +963,29 @@ def classify_runs(log=print):
         }
 
     runs, cur = [], None
-    # MaaFramework v5 会为同一个 task_id 连续写两条开始日志（Tasker.cpp 的 task start: 与
-    # EventDispatcher 的 Tasker.Task.Starting），用 task_id 去重避免产生假的 0 秒「中途中断」条目
-    seen_task_ids = set()
     ts_pat = re.compile(r'^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?)\]')
+
+    def handle_task_start(entry, tid, full_ts, hms):
+        """处理任务开始事件：相邻重复 task_id 去重、过滤内部虚拟任务并关联 PostStop。"""
+        nonlocal cur
+        # MaaTaskerPostStop 是中止指令，不是业务任务；若紧跟在刚结束的任务之后，标记该任务被强停
+        if entry == 'MaaTaskerPostStop':
+            if runs:
+                prev = runs[-1]
+                dt_prev = _parse_ts(prev.get('ts1') or prev.get('ts'))
+                dt_stop = _parse_ts(full_ts)
+                if dt_prev and dt_stop and abs((dt_stop - dt_prev).total_seconds()) <= 3.0:
+                    prev['stopped'] = True
+                elif prev['status'] == 'running':
+                    prev['stopped'] = True
+            return
+        if entry == '识别水晶':
+            return
+        # 仅当当前仍在运行且 task_id 相同时才是 MaaFramework v5 的同任务双日志，不跨重启误杀后续任务
+        if cur is not None and tid is not None and cur.get('task_id') == tid and cur['status'] == 'running':
+            return
+        cur = new_run(entry, full_ts, hms, tid)
+        runs.append(cur)
 
     # 1) 逐行扫描 maafw.log，还原每个任务的完整生命周期与异常线索
     with open(lg, encoding='utf-8', errors='ignore') as f:
@@ -977,24 +998,13 @@ def classify_runs(log=print):
             if '[msg=Tasker.Task.Starting]' in line:
                 d = details(line)
                 if d and d.get('entry'):
-                    tid = d.get('task_id')
-                    if tid is not None and tid in seen_task_ids:
-                        continue
-                    if tid is not None:
-                        seen_task_ids.add(tid)
-                    cur = new_run(d['entry'], full_ts, hms)
-                    runs.append(cur)
+                    handle_task_start(d['entry'], d.get('task_id'), full_ts, hms)
                 continue
             m_old = re.search(r'task start:.*"entry":"([^"]+)"', line)
             if m_old:
                 m_tid = re.search(r'"task_id"\s*:\s*(\d+)', line)
                 tid = int(m_tid.group(1)) if m_tid else None
-                if tid is not None and tid in seen_task_ids:
-                    continue
-                if tid is not None:
-                    seen_task_ids.add(tid)
-                cur = new_run(m_old.group(1), full_ts, hms)
-                runs.append(cur)
+                handle_task_start(m_old.group(1), tid, full_ts, hms)
                 continue
 
             # 任务已结束（succeeded / failed）后不再接收后续无关日志，防止耗时把关软件前的空闲时间也算进去
@@ -1094,11 +1104,30 @@ def classify_runs(log=print):
                     return True
         return False
 
-    # 3) 对最近一轮最多 30 个任务逐一分类（避免 16+ 个日常+周常任务被旧版 [-14:] 截断）
+    # 3) 按会话切片并只取「最新一轮」（间隔 > 180s 或时间戳倒流视为新的一轮，避免跨天旧日志混在一起）
+    sessions = []
+    cur_sess = []
+    for r in runs:
+        if not cur_sess:
+            cur_sess.append(r)
+            continue
+        dt_prev = _parse_ts(cur_sess[-1].get('ts1') or cur_sess[-1].get('ts'))
+        dt_cur = _parse_ts(r.get('ts'))
+        if dt_prev and dt_cur:
+            gap = (dt_cur - dt_prev).total_seconds()
+            if gap > 180 or gap < -5:
+                sessions.append(cur_sess)
+                cur_sess = [r]
+                continue
+        cur_sess.append(r)
+    if cur_sess:
+        sessions.append(cur_sess)
+    latest_runs = sessions[-1] if sessions else runs
+
     skip_nodes = ('识别水晶', '成功进入游戏主菜单', '点击返回主菜单')
     out = []
     total_dur = 0.0
-    for r in runs[-30:]:
+    for r in latest_runs[-30:]:
         blob = ' '.join(n for n, _ in r['events']) + ' ' + ' '.join(
             str(v) for _, f in r['events'] if isinstance(f, dict) for v in f.values())
 
@@ -1106,7 +1135,9 @@ def classify_runs(log=print):
         dur = round(max(0.0, (dt1 - dt0).total_seconds()), 1) if (dt0 and dt1) else 0.0
         total_dur += dur
 
-        if was_failed(r):
+        if r.get('stopped') and not r.get('timeout_node'):
+            verdict = '⏹ 中止/看门狗止损'
+        elif was_failed(r):
             verdict = None
             if r.get('timeout_node'):
                 # 真实的 20 秒超时卡死绝不能被「正常跳过/正常收工」等杂散关键字掩盖，
@@ -1150,7 +1181,9 @@ def classify_runs(log=print):
     # 4) 输出人类可读的逐项清单 + 卡点/重试/截图明细 + 总结统计
     from collections import Counter
     cnt = Counter(o['verdict'] for o in out)
-    log('—— 最近一轮任务执行体检报告 ——')
+    sess_start = (latest_runs[0].get('ts') or '')[:19] if latest_runs else ''
+    hdr = f'—— 最近一轮任务执行体检报告（{sess_start} 起）——' if sess_start else '—— 最近一轮任务执行体检报告 ——'
+    log(hdr)
     for o in out:
         log(f"  {o['time']}  {o['verdict']:<12s} {o['entry']}   "
             f"(耗时 {o['duration']:.1f}s，动作 {o['acts']} 次，最后：{o['last']})")
@@ -1170,12 +1203,12 @@ def classify_runs(log=print):
     n_warn = cnt.get('⚠ 可疑：0动作', 0) + cnt.get('⚠ 中途中断', 0)
     n_res = sum(v for k, v in cnt.items() if k.startswith('资源不足') or k.startswith('条件不满足'))
     n_timeout = cnt.get('⏱ 超时卡住', 0)
-    n_fail = cnt.get('❌ 执行失败', 0)
+    n_fail = cnt.get('❌ 执行失败', 0) + cnt.get('⏹ 中止/看门狗止损', 0)
     log('—— 汇总 ——')
     for k, v in cnt.most_common():
         log(f"  {k}：{v} 个")
     log(f"共 {len(out)} 个任务（总耗时 {total_dur:.1f}s）：正常 {n_ok}、待留意(0动作/中断) {n_warn}、"
-        f"资源/条件不足 {n_res}、超时卡住 {n_timeout}、失败 {n_fail}。")
+        f"资源/条件不足 {n_res}、超时卡住 {n_timeout}、失败/中止 {n_fail}。")
     return out
 
 

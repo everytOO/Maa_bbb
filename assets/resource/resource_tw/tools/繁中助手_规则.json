@@ -64,7 +64,7 @@
       ]
     },
     "模拟作战室-减负确认": {
-      "post_delay": 600,
+      "post_delay": 1200,
       "max_hit": 3,
       "focus": {
         "Node.Recognition.Succeeded": "看到减负确认弹窗",
@@ -2323,19 +2323,23 @@
     },
     "商店购买通用-主菜单点击家园": {
       "action": "Click",
-      "post_delay": 800
+      "pre_delay": 200,
+      "post_delay": 1300
     },
     "商店购买通用-家园内点击家园商店": {
       "action": "Click",
-      "post_delay": 800
+      "pre_delay": 200,
+      "post_delay": 1300
     },
     "点击进入家园": {
       "action": "Click",
-      "post_delay": 800
+      "pre_delay": 200,
+      "post_delay": 1300
     },
     "点击进入舰团": {
       "action": "Click",
-      "post_delay": 800
+      "pre_delay": 200,
+      "post_delay": 1300
     },
     "点击主菜单处的出击": {
       "recognition": {
@@ -2355,7 +2359,48 @@
         }
       },
       "action": "Click",
-      "post_delay": 800
+      "pre_delay": 200,
+      "post_delay": 2000
+    },
+    "每日任务奖励-可领取-色块检查": {
+      "pre_delay": 200,
+      "post_delay": 1200
+    },
+    "每日任务奖励-可领取-文字检查": {
+      "pre_delay": 200,
+      "post_delay": 1200
+    },
+    "家园远征-有可领取的远征奖励": {
+      "pre_delay": 200,
+      "post_delay": 1200
+    },
+    "家园远征-点击一键远征": {
+      "pre_delay": 200,
+      "post_delay": 1800
+    },
+    "家园远征-尝试进入材料页寻找已远征标志": {
+      "max_hit": 3,
+      "post_delay": 1200
+    },
+    "后勤终端-购买界面": {
+      "pre_delay": 300,
+      "post_delay": 1400
+    },
+    "后勤终端-点击购买所选货币商品": {
+      "pre_delay": 200,
+      "post_delay": 1200
+    },
+    "点击左上角返回": {
+      "pre_delay": 200,
+      "post_delay": 1100
+    },
+    "点击叉叉": {
+      "pre_delay": 200,
+      "post_delay": 900
+    },
+    "每周分享-点击进入选画分享界面": {
+      "pre_delay": 200,
+      "post_delay": 1500
     },
     "家园打工-点击进入打工界面": {
       "action": "Click",
@@ -2488,7 +2533,7 @@
       "冒险委托通用-后崩1的叉叉",
       "预告网页处理-点击关闭"
     ],
-    "点击后停顿": 200
+    "点击后停顿": 650
   },
   "乐土积分倍率": "劫燒"
 }

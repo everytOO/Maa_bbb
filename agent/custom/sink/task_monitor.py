@@ -110,6 +110,10 @@ class _TaskRunState:
     watchdog_detail: str = ""
     error_shots: list[str] = field(default_factory=list)
     verdict: str = ""
+    # 按底层 ID 去重同一任务内已统计过的节点/动作，彻底杜绝重复计数
+    seen_node_start_ids: set[int] = field(default_factory=set)
+    seen_node_done_ids: set[int] = field(default_factory=set)
+    seen_action_ids: set[int] = field(default_factory=set)
 
 
 def _format_clock(epoch: float) -> str:
@@ -122,35 +126,123 @@ def _format_datetime(epoch: float) -> str:
     return datetime.datetime.fromtimestamp(epoch).strftime("%Y-%m-%d %H:%M:%S")
 
 
+def _get_field(obj: Any, key: str, default: Any = None) -> Any:
+    """兼容属性访问与字典访问的统一取字段助手。"""
+    if obj is None:
+        return default
+    if isinstance(obj, dict):
+        return obj.get(key, default)
+    return getattr(obj, key, default)
+
+
+def _tasker_handle_key(tasker: Any) -> int:
+    """提取底层 C++ Tasker 句柄地址作为唯一键。
+
+    为什么要提取 _handle：
+      MaaFramework Python 绑定每次触发 TaskerEventSink 回调时都会新建一个 Python Tasker 包装对象，
+      导致 id(tasker) 在不同任务间不断变化。若直接用 id(tasker) 去重，每个任务都会重新调用
+      tasker.add_context_sink()，使后续任务同时挂载 N 份监听，命中计数呈 N 倍虚高并误触看门狗。
+      用底层 _handle 地址去重（拿不到时退化为全局常量 0，只挂 1 次）即可根治此问题。
+    """
+    handle = getattr(tasker, "_handle", None)
+    if handle is None:
+        return 0
+    val = getattr(handle, "value", None)
+    if val is not None:
+        try:
+            return int(val or 0)
+        except (TypeError, ValueError):
+            return 0
+    try:
+        return int(handle)
+    except (TypeError, ValueError):
+        return 0
+
+
 def _extract_node_name(detail: Any) -> str:
     """兼容不同版本的 detail 结构，尽量提取可读节点名称。"""
     if detail is None:
         return ""
-    name = getattr(detail, "name", "") or ""
-    if not name and hasattr(detail, "node_details"):
-        name = getattr(detail.node_details, "name", "") or ""
-    if not name and hasattr(detail, "entry"):
-        name = getattr(detail, "entry", "") or ""
+    name = _get_field(detail, "name", "") or ""
+    if not name:
+        name = _get_field(_get_field(detail, "node_details"), "name", "") or ""
+    if not name:
+        raw = _get_field(detail, "raw_detail")
+        if isinstance(raw, dict):
+            name = raw.get("name") or _get_field(raw.get("node_details"), "name", "") or ""
+    if not name:
+        name = _get_field(detail, "entry", "") or ""
     return str(name)
 
 
+def _extract_int_id(detail: Any, key: str) -> int:
+    """从回调对象、子结构或 raw_detail 字典中安全提取整型事件 ID（如 node_id / action_id）。"""
+    if detail is None:
+        return 0
+    cand = _get_field(detail, key)
+    if not cand:
+        raw = _get_field(detail, "raw_detail")
+        if isinstance(raw, dict):
+            cand = raw.get(key)
+    try:
+        return int(cand or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def _extract_action_type(detail: Any) -> str | None:
-    """从动作事件详情中提取动作类型（如 Click / LongPress / DoNothing）。"""
+    """从动作事件、节点事件或节点详情中提取动作类型（如 Click / LongPress / DoNothing）。
+
+    兼容 MaaFramework v5 绑定的三种常见载荷形态：
+      1) detail.action（字符串或对象）
+      2) detail.action_details（可能是对象，也可能是 JSON 解析后的 dict）
+      3) detail.raw_detail["action_details"]["action"]
+    """
     if detail is None:
         return None
-    action = getattr(detail, "action", None)
-    if action is None and hasattr(detail, "action_details"):
-        action = getattr(detail.action_details, "action", None)
-    return action
+    for container in (detail, _get_field(detail, "raw_detail")):
+        if container is None:
+            continue
+        act = _get_field(container, "action")
+        if isinstance(act, str) and act:
+            return act
+        if act is not None and not isinstance(act, (dict, int, float, bool)):
+            sub = _get_field(act, "action") or _get_field(act, "type") or _get_field(act, "name")
+            if isinstance(sub, str) and sub:
+                return sub
+        ad = _get_field(container, "action_details")
+        if ad is not None:
+            sub = _get_field(ad, "action")
+            if isinstance(sub, str) and sub:
+                return sub
+    return None
+
+
+def _extract_action_id(detail: Any) -> int:
+    """提取动作唯一 ID，用于在 Node.Action 与 Node.PipelineNode 双路径兜底之间去重。"""
+    aid = _extract_int_id(detail, "action_id")
+    if aid:
+        return aid
+    for container in (detail, _get_field(detail, "raw_detail")):
+        ad = _get_field(container, "action_details")
+        if ad is not None:
+            sub = _get_field(ad, "action_id")
+            try:
+                if sub:
+                    return int(sub)
+            except (TypeError, ValueError):
+                pass
+    return 0
 
 
 def _create_context_sink(monitor: "TaskMonitorSink"):
     """防御性地构建节点级 ContextEventSink。
 
-    为什么不直接使用 @AgentServer.context_sink() 装饰器：
-      不同版本的 MFW 嵌入式转换器未必像 tasker_sink 那样自动注册模块级 context_sink；
-      改为由 TaskMonitorSink 在任务启动时通过 tasker.add_context_sink() 主动挂载，
-      同时在缺乏 ContextEventSink 时安全降级，确保绝不阻塞整个 Agent 启动。
+    为什么不直接使用 @AgentServer.context_sink() 装饰器，也不用字面量 class 语句：
+      1) 不同版本的 MFW 嵌入式转换器未必像 tasker_sink 那样自动注册模块级 context_sink，
+         改为由 TaskMonitorSink 在任务启动时通过 tasker.add_context_sink() 主动挂载；
+      2) MFW 静态扫描器会扫描模块内所有继承 ContextEventSink 的 `class` 定义并发出
+         「内置 agent sink 类不存在」警告，改用 type() 动态构造适配器可彻底消除该误报。
     """
     try:
         from maa.context import ContextEventSink
@@ -158,28 +250,34 @@ def _create_context_sink(monitor: "TaskMonitorSink"):
         logger.debug("当前 MaaFramework 绑定未提供 ContextEventSink，将退回仅使用 Tasker 级监控")
         return None
 
-    class _NodeWatchdogSink(ContextEventSink):
-        """转发节点与 NextList 细粒度事件给 TaskMonitorSink 的轻量适配器。"""
+    def on_node_pipeline_node(self, context, noti_type, detail):
+        try:
+            monitor._on_node_pipeline(context, noti_type, detail)
+        except Exception as exc:
+            logger.debug(f"节点生命周期回调异常已隔离: {exc}")
 
-        def on_node_pipeline_node(self, context, noti_type, detail):
-            try:
-                monitor._on_node_pipeline(context, noti_type, detail)
-            except Exception as exc:
-                logger.debug(f"节点生命周期回调异常已隔离: {exc}")
+    def on_node_action(self, context, noti_type, detail):
+        try:
+            monitor._on_node_action(context, noti_type, detail)
+        except Exception as exc:
+            logger.debug(f"节点动作回调异常已隔离: {exc}")
 
-        def on_node_action(self, context, noti_type, detail):
-            try:
-                monitor._on_node_action(context, noti_type, detail)
-            except Exception as exc:
-                logger.debug(f"节点动作回调异常已隔离: {exc}")
+    def on_node_next_list(self, context, noti_type, detail):
+        try:
+            monitor._on_node_next_list(context, noti_type, detail)
+        except Exception as exc:
+            logger.debug(f"NextList 轮询回调异常已隔离: {exc}")
 
-        def on_node_next_list(self, context, noti_type, detail):
-            try:
-                monitor._on_node_next_list(context, noti_type, detail)
-            except Exception as exc:
-                logger.debug(f"NextList 轮询回调异常已隔离: {exc}")
-
-    return _NodeWatchdogSink()
+    adapter_cls = type(
+        "_WatchdogAdapter",
+        (ContextEventSink,),
+        {
+            "on_node_pipeline_node": on_node_pipeline_node,
+            "on_node_action": on_node_action,
+            "on_node_next_list": on_node_next_list,
+        },
+    )
+    return adapter_cls()
 
 
 # ============================================================================
@@ -241,11 +339,11 @@ class TaskMonitorSink(TaskerEventSink):
         is_long = any(kw in entry for kw in LONG_TASK_KEYWORDS)
         timeout_sec = LONG_TASK_TIMEOUT_SEC if is_long else DEFAULT_TASK_TIMEOUT_SEC
 
-        # 在锁外延迟创建 context sink（仅首次遇见该 tasker 实例时挂载一次）
-        tid_obj = id(tasker)
-        if tid_obj not in self._attached_taskers:
-            self._attached_taskers.add(tid_obj)
-            self._attach_context_sink(tasker, tid_obj)
+        # 仅在首次遇见底层 Tasker 句柄时挂载一次 context sink（严禁用 id(tasker)，防止包装对象不同导致重复挂载）
+        handle_key = _tasker_handle_key(tasker)
+        if handle_key not in self._attached_taskers:
+            self._attached_taskers.add(handle_key)
+            self._attach_context_sink(tasker, handle_key)
 
         with self._lock:
             self._cancel_timer_locked()
@@ -309,8 +407,8 @@ class TaskMonitorSink(TaskerEventSink):
             self._current = None
             self._last_end_epoch = now
 
-        # 当精简回调没拿到节点/动作数据时（例如底层无 ContextEventSink），从 Tasker 详情接口兜底补齐
-        if state.real_actions == 0 and not state.last_node:
+        # 当回调未统计到有效动作时，无条件通过 Tasker 详情接口兜底补齐（不以 last_node 为前提）
+        if state.real_actions == 0:
             self._populate_from_task_detail(tasker, state)
 
         # 关联本次任务时间窗内新生成的 on_error 错误截图
@@ -384,6 +482,7 @@ class TaskMonitorSink(TaskerEventSink):
         stop_tasker: Tasker | None = None
         stop_msg = ""
         warn_msg = ""
+        node_id = _extract_int_id(detail, "node_id")
 
         with self._lock:
             state = self._current
@@ -394,15 +493,32 @@ class TaskMonitorSink(TaskerEventSink):
                 state.failed_node = name
                 return
 
-            if noti_type == NotificationType.Succeeded and name not in TRIVIAL_END_NODES:
-                state.last_node = name
-                # 节点一旦成功推进，说明刚才的 NextList 等待已经解开，重置卡住计数器
-                state.stuck_polls = 0
-                state.stuck_warned = False
+            if noti_type == NotificationType.Succeeded:
+                if node_id > 0:
+                    if node_id in state.seen_node_done_ids:
+                        return
+                    state.seen_node_done_ids.add(node_id)
+                if name not in TRIVIAL_END_NODES:
+                    state.last_node = name
+                    # 节点一旦成功推进，说明刚才的 NextList 等待已经解开，重置卡住计数器
+                    state.stuck_polls = 0
+                    state.stuck_warned = False
+                # 兜底：若底层绑定没有发出 on_node_action，但节点完成细节里带着有效动作，顺手补记
+                act = _extract_action_type(detail)
+                if act not in (None, "DoNothing", ""):
+                    aid = _extract_action_id(detail)
+                    if aid <= 0 or aid not in state.seen_action_ids:
+                        if aid > 0:
+                            state.seen_action_ids.add(aid)
+                        state.real_actions += 1
 
             # 仅在 Starting 时递增命中次数（若绑定未发出 Starting 则在 Succeeded 兜底计数），
-            # 防止同一个节点执行一次被 Starting + Succeeded 重复算作 2 次。
+            # 用 node_id 去重并防止同一个节点被 Starting + Succeeded 算作 2 次。
             if noti_type == NotificationType.Starting:
+                if node_id > 0:
+                    if node_id in state.seen_node_start_ids:
+                        return
+                    state.seen_node_start_ids.add(node_id)
                 hits = state.node_hits.get(name, 0) + 1
                 state.node_hits[name] = hits
             elif noti_type == NotificationType.Succeeded and state.node_hits.get(name, 0) == 0:
@@ -455,6 +571,11 @@ class TaskMonitorSink(TaskerEventSink):
             if noti_type == NotificationType.Succeeded:
                 act = _extract_action_type(detail)
                 if act not in (None, "DoNothing", ""):
+                    aid = _extract_action_id(detail)
+                    if aid > 0:
+                        if aid in state.seen_action_ids:
+                            return
+                        state.seen_action_ids.add(aid)
                     state.real_actions += 1
 
     def _on_node_next_list(self, context: Any, noti_type: NotificationType, detail: Any):
@@ -538,17 +659,21 @@ class TaskMonitorSink(TaskerEventSink):
             td = get_task(state.task_id)
             if td is None:
                 return
-            node_ids = getattr(td, "node_id_list", None) or getattr(td, "nodes", None) or []
+            node_ids = _get_field(td, "node_id_list") or _get_field(td, "nodes") or []
             for nid in node_ids:
                 nd = get_node(nid)
                 if nd is None:
                     continue
-                nm = getattr(nd, "name", "") or ""
+                nm = _get_field(nd, "name", "") or ""
                 if nm and nm not in TRIVIAL_END_NODES:
-                    state.last_node = nm
+                    state.last_node = str(nm)
                 act = _extract_action_type(nd)
                 if act not in (None, "DoNothing", ""):
-                    state.real_actions += 1
+                    aid = _extract_action_id(nd)
+                    if aid <= 0 or aid not in state.seen_action_ids:
+                        if aid > 0:
+                            state.seen_action_ids.add(aid)
+                        state.real_actions += 1
         except Exception as exc:
             logger.debug(f"get_task_detail 兜底采集异常已忽略: {exc}")
 
