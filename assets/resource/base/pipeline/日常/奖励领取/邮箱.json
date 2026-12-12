@@ -10,6 +10,9 @@
         "template": [
             "主页UI/休伯利安主界面.png"
         ],
+        "focus": {
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [邮箱] 进入邮箱入口超时失败，请查看 debug/on_error 截图</font>"
+        },
         "next": [
             "邮箱-正处于邮箱界面",
             "[JumpBack]点击叉叉",
@@ -64,7 +67,8 @@
             "带附件邮"
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "已进入邮箱界面，检查可领取邮件"
+            "Node.Recognition.Succeeded": "已进入邮箱界面，检查可领取邮件",
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [邮箱] 检查邮件按钮状态超时失败，请查看 debug/on_error 截图</font>"
         },
         "next": [
             "邮箱-有可领取邮件",
@@ -93,7 +97,7 @@
         "count": 3000,
         "recognition": "ColorMatch",
         "focus": {
-            "Node.Action.Succeeded": "点击一键领取邮件奖励"
+            "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [邮箱] 点击一键领取邮件奖励</font>"
         },
         "next": [
             "邮箱-有可领取邮件",
@@ -121,7 +125,7 @@
         ],
         "count": 4000,
         "focus": {
-            "Node.Recognition.Succeeded": "邮箱无可领取邮件 → 返回主菜单"
+            "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [邮箱] 邮箱无可领取邮件 → 返回主菜单</font>"
         },
         "next": [
             "成功进入游戏主菜单",

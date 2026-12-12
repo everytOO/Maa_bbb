@@ -12,7 +12,7 @@
         ],
         "action": "Click",
         "focus": {
-            "Node.Action.Succeeded": "领取月份每日登录奖励"
+            "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [登录奖励] 领取月份每日登录奖励</font>"
         }
     },
     "领取签到奖励": {
@@ -34,7 +34,7 @@
             27
         ],
         "focus": {
-            "Node.Action.Succeeded": "领取每日签到奖励"
+            "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [登录奖励] 领取每日签到奖励</font>"
         }
     },
     "领取一切": {
@@ -50,7 +50,7 @@
         ],
         "action": "Click",
         "focus": {
-            "Node.Action.Succeeded": "领取登录奖励弹窗"
+            "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [登录奖励] 领取登录奖励弹窗</font>"
         }
     },
     "领取一切确认": {
@@ -121,7 +121,7 @@
             84
         ],
         "focus": {
-            "Node.Action.Succeeded": "水晶+500~"
+            "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [登录奖励] 领取月卡 15 天奖励（水晶+500）</font>"
         },
         "recognition": "OCR",
         "expected": [

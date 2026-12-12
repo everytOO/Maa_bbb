@@ -10,6 +10,9 @@
         "template": [
             "主页UI/休伯利安主界面.png"
         ],
+        "focus": {
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [后勤终端] 进入后勤终端入口超时失败，请查看 debug/on_error 截图</font>"
+        },
         "next": [
             "后勤终端-碎片溢出处理-夹心版",
             "后勤终端-已进入后勤终端",
@@ -62,6 +65,9 @@
             0
         ],
         "post_delay": 1000,
+        "focus": {
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [后勤终端] 浏览/购买商品超时失败，请查看 debug/on_error 截图</font>"
+        },
         "next": [
             "后勤终端-碎片溢出处理-夹心版",
             "后勤终端-已滑动至最底部",
@@ -89,7 +95,7 @@
             52
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "后勤终端购买成功，关闭提示弹窗"
+            "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [后勤终端] 购买成功，关闭提示弹窗</font>"
         },
         "next": [
             "后勤终端-碎片溢出处理-夹心版",
@@ -162,7 +168,7 @@
         ],
         "inverse": true,
         "focus": {
-            "Node.Recognition.Succeeded": "后勤终端所选货币商品已购空 → 返回主菜单"
+            "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [后勤终端] 所选货币商品已购空 → 返回主菜单</font>"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -283,7 +289,7 @@
             "资源不足"
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "资源不足！杂鱼舰长 怎么买不起还要选~"
+            "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [后勤终端] 资源不足，跳过购买（请检查对应货币余额）</font>"
         },
         "next": [
             "成功进入游戏主菜单",

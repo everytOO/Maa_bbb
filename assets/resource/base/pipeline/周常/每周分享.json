@@ -16,6 +16,9 @@
         "template": [
             "主页UI/休伯利安主界面.png"
         ],
+        "focus": {
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每周分享] 进入任务界面超时失败，请查看 debug/on_error 截图</font>"
+        },
         "next": [
             "每周分享-已进入任务领取界面",
             "[JumpBack]点击进入任务领取界面",
@@ -62,7 +65,8 @@
             "每日历练值"
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "已进入任务界面，查找每周分享任务"
+            "Node.Recognition.Succeeded": "已进入任务界面，查找每周分享任务",
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每周分享] 查找每周分享任务超时失败，请查看 debug/on_error 截图</font>"
         },
         "next": [
             "每周分享-已进入选画分享界面",
@@ -198,7 +202,7 @@
         "pre_delay": 2500,
         "action": "Click",
         "focus": {
-            "Node.Action.Succeeded": "已执行每周分享 → 返回主菜单"
+            "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [每周分享] 已执行每周分享 → 返回主菜单</font>"
         },
         "next": [
             "成功进入游戏主菜单",

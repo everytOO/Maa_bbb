@@ -14,6 +14,9 @@
         "template": [
             "主页UI/休伯利安主界面.png"
         ],
+        "focus": {
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [日常任务] 进入任务界面超时失败，请查看 debug/on_error 截图</font>"
+        },
         "next": [
             "[JumpBack]特殊返回返回识别集", //活动
             "[JumpBack]辅助显示关闭-未关闭辅助菜单显示",
@@ -80,7 +83,8 @@
             "作战商店"
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "已进入任务界面，开始检查每日任务奖励"
+            "Node.Recognition.Succeeded": "已进入任务界面，开始检查每日任务奖励",
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [日常任务] 切换每日任务页签超时失败，请查看 debug/on_error 截图</font>"
         },
         "next": [
             "[JumpBack]每日任务奖励领取-误触-任务概况弹窗",
@@ -155,7 +159,7 @@
         "count": 2000,
         "method": 4,
         "focus": {
-            "Node.Recognition.Succeeded": "每日任务已无可领取项，转入活跃度奖励检查"
+            "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [日常任务] 已无可领取项，转入活跃度奖励检查</font>"
         },
         "next": [
             "[JumpBack]每日任务奖励领取-误触-任务概况弹窗",
@@ -238,7 +242,7 @@
             34
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "已确认领取每日任务奖励"
+            "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [日常任务] 已确认领取每日任务奖励</font>"
         },
         "post_delay": 1000
     },

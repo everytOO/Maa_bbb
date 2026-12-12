@@ -12,6 +12,9 @@
         "template": [
             "主页UI/休伯利安主界面.png"
         ],
+        "focus": {
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [家园打工] 进入家园打工超时失败，请查看 debug/on_error 截图</font>"
+        },
         "next": [
             "家园打工-已进入家园",
             "[JumpBack]点击进入家园",
@@ -66,7 +69,8 @@
             "日常/家园/打工/处于打工界面-设置.png"
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "已进入家园打工界面"
+            "Node.Recognition.Succeeded": "已进入家园打工界面",
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [家园打工] 检查打工奖励或派遣界面超时失败，请查看 debug/on_error 截图</font>"
         },
         "next": [
             "家园打工-领奖励-有可领取奖励",
@@ -154,7 +158,7 @@
         "action": "Click",
         "post_delay": 500,
         "focus": {
-            "Node.Action.Succeeded": "一键派遣家园打工成功 → 返回主菜单"
+            "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [家园打工] 一键派遣家园打工成功 → 返回主菜单</font>"
         },
         "next": [
             "家园打工-当前存在无法派遣的S+任务",
@@ -183,7 +187,7 @@
         ],
         "count": 7000,
         "focus": {
-            "Node.Recognition.Succeeded": "当前无可派遣的家园打工 → 返回主菜单"
+            "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [家园打工] 当前无可派遣的家园打工 → 返回主菜单</font>"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -212,7 +216,7 @@
         "count": 3000,
         "action": "Click",
         "focus": {
-            "Node.Action.Succeeded": "领取已完成的家园打工奖励"
+            "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [家园打工] 领取已完成的家园打工奖励</font>"
         },
         "next": [
             "家园打工-是否可以打工判断",
@@ -324,7 +328,7 @@
             38
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "存在无法派遣的 S+ 打工任务，跳过并返回主菜单"
+            "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [家园打工] 存在无法派遣的 S+ 打工任务，跳过并返回主菜单</font>"
         },
         "next": [
             "成功进入游戏主菜单",

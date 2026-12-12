@@ -11,6 +11,9 @@
         "template": [
             "主页UI/休伯利安主界面.png"
         ],
+        "focus": {
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [凭证领取] 进入作战凭证界面超时失败，请查看 debug/on_error 截图</font>"
+        },
         "next": [
             "凭证奖励领取-已进入任务领取界面",
             "[JumpBack]凭证奖励领取-凭证升大级确认",
@@ -64,7 +67,8 @@
         ],
         "pre_delay": 500,
         "focus": {
-            "Node.Recognition.Succeeded": "已处于凭证奖励领取界面，开始检查先锋凭证奖励状态"
+            "Node.Recognition.Succeeded": "已处于凭证奖励领取界面，开始检查先锋凭证奖励状态",
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [凭证领取] 检查先锋凭证状态超时失败，请查看 debug/on_error 截图</font>"
         },
         "next": [
             // "[JumpBack]凭证奖励领取-进入后先小小的滑一下",
@@ -117,7 +121,7 @@
         "post_delay": 300,
         "focus": {
             "Node.Recognition.Succeeded": "检查到先锋凭证存在未领取奖励",
-            "Node.Action.Succeeded": "点击领取可领取奖励"
+            "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [凭证领取] 点击领取先锋凭证奖励</font>"
         },
         "next": [
             "[JumpBack]凭证奖励领取-每周历练箱",
@@ -373,7 +377,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Succeeded": "进阶凭证未开启，结束任务返回主菜单"
+            "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [凭证领取] 进阶凭证未开启，结束任务返回主菜单</font>"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -445,7 +449,7 @@
         "post_delay": 500,
         "focus": {
             "Node.Recognition.Succeeded": "检查到进阶凭证存在未领取奖励",
-            "Node.Action.Succeeded": "点击领取可领取奖励"
+            "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [凭证领取] 点击领取进阶凭证奖励</font>"
         },
         "next": [
             "凭证奖励领取-奖励获得弹窗-结束任务",
@@ -528,7 +532,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Succeeded": "精英凭证未开启，结束任务返回主菜单"
+            "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [凭证领取] 精英凭证未开启，结束任务返回主菜单</font>"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -602,7 +606,7 @@
         "post_delay": 300,
         "focus": {
             "Node.Recognition.Succeeded": "检查到精英凭证存在未领取奖励",
-            "Node.Action.Succeeded": "点击领取可领取奖励"
+            "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [凭证领取] 点击领取精英凭证奖励</font>"
         },
         "next": [
             "凭证奖励领取-奖励获得弹窗-结束任务",
@@ -639,7 +643,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Succeeded": "精英凭证无可领取奖励,开始返回主菜单并结束任务"
+            "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [凭证领取] 精英凭证无可领取奖励，返回主菜单并结束任务</font>"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -675,7 +679,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Succeeded": "成功领取所有凭证奖励，开始返回主菜单"
+            "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [凭证领取] 成功领取凭证奖励，开始返回主菜单</font>"
         },
         "next": [
             "成功进入游戏主菜单",

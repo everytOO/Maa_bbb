@@ -22,6 +22,9 @@
                 ]
             }
         },
+        "focus": {
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [日常活跃] 进入活跃度界面超时失败，请查看 debug/on_error 截图</font>"
+        },
         "next": [
             "日常活跃-已进入三合一界面",
             "[JumpBack]点击进入任务领取界面",
@@ -75,7 +78,8 @@
             }
         },
         "focus": {
-            "Node.Recognition.Succeeded": "已进入活跃度奖励界面，开始检查各段奖励"
+            "Node.Recognition.Succeeded": "已进入活跃度奖励界面，开始检查各段奖励",
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [日常活跃] 检查各段活跃奖励状态超时失败，请查看 debug/on_error 截图</font>"
         },
         //检查各个奖励档位，共五档
         "next": [
@@ -110,7 +114,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Succeeded": "今日历练值活跃奖励已全部领取完毕，请明日再来"
+            "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [日常活跃] 今日历练值活跃奖励已全部领取完毕，请明日再来</font>"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -147,7 +151,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Succeeded": "当前阶段奖励未解锁，已无可领取的活跃奖励 → 返回主菜单"
+            "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [日常活跃] 当前阶段奖励未解锁，已无可领取活跃奖励 → 返回主菜单</font>"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -179,7 +183,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Succeeded": "活跃奖励未满且当前已无可领取奖励 → 返回主菜单"
+            "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [日常活跃] 活跃奖励未满且当前已无可领取项 → 返回主菜单</font>"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -546,7 +550,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Succeeded": "五段活跃奖励已全部领取完毕 → 返回主菜单"
+            "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [日常活跃] 五段活跃奖励已全部领取完毕 → 返回主菜单</font>"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -608,7 +612,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Succeeded": "成功领取活跃度奖励"
+            "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [日常活跃] 成功领取活跃度奖励</font>"
         },
         "next": [
             "日常活跃-已进入活跃度奖励领取界面",

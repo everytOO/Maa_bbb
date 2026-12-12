@@ -10,6 +10,9 @@
         "template": [
             "主页UI/休伯利安主界面.png"
         ],
+        "focus": {
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [保税仓库] 进入舰团保税仓库超时失败，请查看 debug/on_error 截图</font>"
+        },
         "next": [
             "舰团保税仓库-已进入保税仓库",
             "[JumpBack]舰团保税仓库-收获委托奖励",
@@ -128,7 +131,7 @@
             "冷却中"
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "已申请委托或申请委托正处于冷却"
+            "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [保税仓库] 已申请委托或正处于冷却 → 返回主菜单</font>"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -154,7 +157,7 @@
             47
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "申请成功~"
+            "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [保税仓库] 委托需求申请成功</font>"
         },
         "next": [
             "舰团保税仓库-已进入保税仓库",

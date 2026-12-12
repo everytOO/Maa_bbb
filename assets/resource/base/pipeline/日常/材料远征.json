@@ -19,6 +19,9 @@
         "template": [
             "主页UI/休伯利安主界面.png"
         ],
+        "focus": {
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [材料远征] 进入材料远征界面超时失败，请查看 debug/on_error 截图</font>"
+        },
         "next": [
             "已进入材料远征",
             "[JumpBack]相关资源下载-取消",
@@ -112,7 +115,8 @@
         "pre_delay": 250,
         "post_delay": 250,
         "focus": {
-            "Node.Recognition.Succeeded": "已进入材料远征界面"
+            "Node.Recognition.Succeeded": "已进入材料远征界面",
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [材料远征] 检查远征减负状态超时失败，请查看 debug/on_error 截图</font>"
         },
         "next": [
             "材料远征-未远征",
@@ -176,7 +180,7 @@
         ],
         "inverse": true,
         "focus": {
-            "Node.Recognition.Succeeded": "舰长！你是不是没打关！！！！"
+            "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [材料远征] 未检测到减负选项（请确认该关卡已通关）</font>"
         },
         "next": [
             "返回主页后强制结束任务",
@@ -196,7 +200,7 @@
             "体力补充"
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "材料远征体力不足，按配置处理"
+            "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [材料远征] 体力不足，按配置处理</font>"
         },
         "next": [
             "材料远征-未远征",
@@ -276,7 +280,7 @@
             35
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "已领取材料远征减负奖励"
+            "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [材料远征] 已领取材料远征减负奖励</font>"
         }
     },
     "材料远征-已远征": {
@@ -297,7 +301,7 @@
             "次数已耗"
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "材料远征已完成/已派遣 → 返回主菜单"
+            "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [材料远征] 已完成/已派遣 → 返回主菜单</font>"
         },
         "next": [
             "返回主页后强制结束任务",

@@ -17,6 +17,9 @@
         "template": [
             "主页UI/休伯利安主界面.png"
         ],
+        "focus": {
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [家园远征] 进入家园界面超时失败，请查看 debug/on_error 截图</font>"
+        },
         "next": [
             "家园远征-成功进入家园",
             "[JumpBack]点击进入家园",
@@ -60,7 +63,8 @@
             }
         },
         "focus": {
-            "Node.Recognition.Succeeded": "已进入家园远征界面"
+            "Node.Recognition.Succeeded": "已进入家园远征界面",
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [家园远征] 检查远征状态超时失败，请查看 debug/on_error 截图</font>"
         },
         "next": [
             "家园远征-有可领取的远征奖励",
@@ -147,7 +151,7 @@
     },
     "家园远征-尝试多次未找到已完成标志-结束任务": {
         "focus": {
-            "Node.Action.Starting": "尝试多次未找到已完成标志，正在结束任务,请舰长检查自己是否在此之前使用过家园远征派遣"
+            "Node.Action.Starting": "<font color=\"#E67E22\">⚠ [家园远征] 多次未找到已完成标志，结束任务（请确认此前是否已使用远征派遣）</font>"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -172,7 +176,7 @@
             "[JumpBack]点击叉叉"
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "远征派遣次数不足，无法继续派遣远征，结束任务"
+            "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [家园远征] 远征派遣次数不足，结束任务</font>"
         }
     },
     "家园远征-尝试进入材料页寻找已远征标志": {
@@ -242,7 +246,7 @@
             "远征中"
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "家园远征派遣结束 → 返回主菜单"
+            "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [家园远征] 远征派遣结束 → 返回主菜单</font>"
         },
         "next": [
             "返回主页后强制结束任务",
@@ -262,7 +266,7 @@
             "体力补充"
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "家园远征体力不足，按配置处理"
+            "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [家园远征] 体力不足，按配置处理</font>"
         },
         "next": [
             "家园远征-远征派遣结束",
@@ -318,7 +322,7 @@
             "使用少量水晶换取体力点"
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "体力药已用尽，结束家园远征 → 返回主菜单"
+            "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [家园远征] 体力药已用尽，结束家园远征 → 返回主菜单</font>"
         },
         "next": [
             "返回主页后强制结束任务",
@@ -404,7 +408,7 @@
             45
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "已确认领取家园远征奖励"
+            "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [家园远征] 已确认领取家园远征奖励</font>"
         }
     },
     "家园远征-点击进入远征": {

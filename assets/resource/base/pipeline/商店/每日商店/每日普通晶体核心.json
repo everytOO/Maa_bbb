@@ -10,6 +10,9 @@
         "template": [
             "主页UI/休伯利安主界面.png"
         ],
+        "focus": {
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每日晶体核心] 进入金币商店超时失败，请查看 debug/on_error 截图</font>"
+        },
         "next": [
             "每日晶体核心-已进入金币商店",
             "[JumpBack]商店购买通用-家园内点击家园商店",
@@ -46,6 +49,10 @@
         "template": [
             "商店/每日/40晶体核心/金币商店-已选中.png"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "已进入金币商店，查找晶体核心",
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每日晶体核心] 查找晶体核心商品超时失败，请查看 debug/on_error 截图</font>"
+        },
         "next": [
             "每日晶体核心-已售空",
             "每日晶体核心-已进入晶体核心购买界面",
@@ -79,7 +86,8 @@
             "商店/每日/40晶体核心/已进入晶体核心购买界面.png"
         ],
         "focus": {
-            "Node.Recognition.Succeeded": "已打开晶体核心购买弹窗"
+            "Node.Recognition.Succeeded": "已打开晶体核心购买弹窗",
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每日晶体核心] 购买弹窗内设置数量超时失败，请查看 debug/on_error 截图</font>"
         },
         "post_delay": 1500,
         "next": [
@@ -116,7 +124,7 @@
             }
         },
         "focus": {
-            "Node.Recognition.Succeeded": "<font color=\"red\">金币不足，请立即关闭此任务！！！</font>"
+            "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [每日晶体核心] 金币不足，跳过购买（请检查金币或关闭此任务）</font>"
         },
         "next": [
             "成功进入游戏主菜单",
@@ -179,6 +187,10 @@
             "30"
         ],
         "post_delay": 1500,
+        "focus": {
+            "Node.Recognition.Succeeded": "购买数量已设定，准备点击购买",
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每日晶体核心] 点击购买后等待确认超时失败，请查看 debug/on_error 截图</font>"
+        },
         "next": [
             "每日晶体核心-已进入金币商店",
             "[JumpBack]每日晶体核心-点击购买"
@@ -195,6 +207,9 @@
         "expected": [
             "已售罄"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [每日晶体核心] 今日晶体核心已售罄 → 返回主菜单</font>"
+        },
         "next": [
             "成功进入游戏主菜单",
             "[JumpBack]点击返回主菜单",
@@ -239,6 +254,9 @@
         "expected": [
             "购买"
         ],
-        "action": "Click"
+        "action": "Click",
+        "focus": {
+            "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [每日晶体核心] 已点击购买晶体核心</font>"
+        }
     }
 }

@@ -10,6 +10,9 @@
         "template": [
             "主页UI/休伯利安主界面.png"
         ],
+        "focus": {
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每周吼姆秘宝] 进入商店入口超时失败，请查看 debug/on_error 截图</font>"
+        },
         "next": [
             "每周吼姆秘宝-已进入商店",
             "[JumpBack]每周吼姆秘宝-点击进入商店",
@@ -74,6 +77,10 @@
             "周期",
             "普通"
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "已进入商店界面，准备切换周期礼包页",
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每周吼姆秘宝] 切换礼包/周期页超时失败，请查看 debug/on_error 截图</font>"
+        },
         "next": [
             "每周吼姆秘宝-已进入礼包的周期",
             "[JumpBack]每周吼姆秘宝-点击周期",
@@ -115,6 +122,10 @@
             79,
             32
         ],
+        "focus": {
+            "Node.Recognition.Succeeded": "已进入周期礼包页，检查本周免费秘宝",
+            "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每周吼姆秘宝] 检查周期页秘宝状态超时失败，请查看 debug/on_error 截图</font>"
+        },
         "next": [
             "每周吼姆秘宝-有秘宝可领取",
             "每周吼姆秘宝-无秘宝可领取"
@@ -161,6 +172,9 @@
             "免费"
         ],
         "action": "Click",
+        "focus": {
+            "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [每周吼姆秘宝] 已领取本周免费吼姆秘宝 → 返回主菜单</font>"
+        },
         "next": [
             "成功进入游戏主菜单",
             "[JumpBack]点击返回主菜单"
@@ -178,6 +192,9 @@
             "商店/每周/吼姆秘宝.png"
         ],
         "inverse": true,
+        "focus": {
+            "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [每周吼姆秘宝] 本周已领取/无秘宝可领 → 返回主菜单</font>"
+        },
         "next": [
             "成功进入游戏主菜单",
             "[JumpBack]点击返回主菜单"

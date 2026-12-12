@@ -67,7 +67,8 @@
       "post_delay": 600,
       "max_hit": 3,
       "focus": {
-        "Node.Recognition.Succeeded": "看到减负确认弹窗"
+        "Node.Recognition.Succeeded": "看到减负确认弹窗",
+        "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [模拟作战室] 减负确认弹窗后推进超时失败，请查看 debug/on_error 截图</font>"
       },
       "expected_replace": [
         "模拟作战室",
@@ -80,7 +81,8 @@
       "max_hit": 3,
       "focus": {
         "Node.Recognition.Succeeded": "看到「一鍵減負」按钮",
-        "Node.Action.Succeeded": "点「一鍵減負」"
+        "Node.Action.Succeeded": "点「一鍵減負」",
+        "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [模拟作战室] 点击一键减负失败或超时，请查看 debug/on_error 截图</font>"
       }
     },
     "模拟作战室-关闭获取小提示": {
@@ -113,7 +115,7 @@
         "[JumpBack]点击左上角返回_文字"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "吼吼休假券不足（弹出「獲取小提示」）→ 关闭弹窗并返回主菜单"
+        "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [模拟作战室] 吼吼休假券不足（弹出「獲取小提示」）→ 关闭弹窗并返回主菜单</font>"
       }
     },
     "冒险委托通用-点击选择所需地图": {
@@ -166,7 +168,8 @@
       "post_delay": 800,
       "focus": {
         "Node.Recognition.Succeeded": "已进入商店的「禮包」分类页",
-        "Node.Action.Succeeded": "进入礼包分类页"
+        "Node.Action.Succeeded": "进入礼包分类页",
+        "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每周吼姆秘宝] 商店「禮包」页签后推进超时失败，请查看 debug/on_error 截图</font>"
       }
     },
     "家园远征-体力不足提示": {
@@ -203,7 +206,7 @@
     "每日晶体核心-静默结束": {
       "recognition": "DirectHit",
       "focus": {
-        "Node.Recognition.Succeeded": "无需操作 → 安静结束"
+        "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [每日晶体核心] 无需操作 → 安静结束</font>"
       }
     },
     "每日晶体核心-滚回顶部": {
@@ -264,12 +267,12 @@
     },
     "万象虚境-检查虚境挑战书是否为0": {
       "focus": {
-        "Node.Recognition.Succeeded": "虚境挑战书为 0（今天打不了），正常收工"
+        "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [万象虚境] 虚境挑战书为 0（今天打不了），正常收工</font>"
       }
     },
     "万象虚境-虚境挑战书不足": {
       "focus": {
-        "Node.Recognition.Succeeded": "虚境挑战书不足，正常收工"
+        "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [万象虚境] 虚境挑战书不足，正常收工</font>"
       }
     },
     "强制回主页": {
@@ -309,7 +312,7 @@
         "^0/"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "休假券为 0，无法减负，正常收工（不是出错）"
+        "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [模拟作战室] 休假券为 0，无法减负，正常收工（不是出错）</font>"
       },
       "next": [
         "返回主页后强制结束任务",
@@ -335,7 +338,7 @@
         "每日晶体核心-静默结束"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "今日已经买过 → 跳过"
+        "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [每日晶体核心] 今日已经买过 → 跳过</font>"
       }
     },
     "乐土刷级-首层复刷-点击进入战斗": {
@@ -939,7 +942,7 @@
         "虚境商店-购票流程结束"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "⚠ 这张已买满，跳过"
+        "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [虚境商店] 该档时序通行证已买满，跳过</font>"
       },
       "post_delay": 600
     },
@@ -1053,7 +1056,7 @@
         "[JumpBack]点击左上角返回_文字"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "虚境商店购票流程结束 → 返回主菜单"
+        "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [虚境商店] 购票流程结束 → 返回主菜单</font>"
       }
     },
     "虚境商店-找一元90张": {
@@ -1200,7 +1203,7 @@
         "虚境商店-购票流程结束"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "确认：画面上「時序通行證」显示「已售罄」，即本周该商品确实已买到"
+        "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [虚境商店] 确认「時序通行證」已售罄，本周购买成功</font>"
       }
     },
     "往世乐土-已进入深层序列": {
@@ -1499,7 +1502,8 @@
         "[JumpBack]家园打工-检查是否有奖励点太快误触了"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "已进入打工界面"
+        "Node.Recognition.Succeeded": "已进入打工界面",
+        "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [家园打工] 检查打工奖励或派遣弹窗超时失败，请查看 debug/on_error 截图</font>"
       }
     },
     "繁中-吼姆秘宝-关闭误开弹窗": {
@@ -1539,7 +1543,8 @@
         "繁中-吼姆-点礼包页签"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "吼姆秘宝任务开始"
+        "Node.Recognition.Succeeded": "吼姆秘宝任务开始",
+        "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每周吼姆秘宝] 进入商店入口超时失败，请查看 debug/on_error 截图</font>"
       }
     },
     "每周吼姆秘宝-点击礼包": {
@@ -1673,7 +1678,8 @@
         "繁中-模拟作战室-今日无需再减负"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "已进入模拟作战室页面"
+        "Node.Recognition.Succeeded": "已进入模拟作战室页面",
+        "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [模拟作战室] 执行减负操作超时失败，请查看 debug/on_error 截图</font>"
       }
     },
     "繁中-吼姆秘宝-往下拖": {
@@ -1756,7 +1762,7 @@
     },
     "每周吼姆秘宝-无秘宝可领取": {
       "focus": {
-        "Node.Recognition.Succeeded": "本周吼姆秘宝已售罄，无需领取 → 结束任务"
+        "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [每周吼姆秘宝] 本周已售罄，无需领取 → 结束任务</font>"
       }
     },
     "每周吼姆秘宝-有秘宝可领取": {
@@ -1787,7 +1793,8 @@
       ],
       "focus": {
         "Node.Recognition.Succeeded": "看到左侧「禮包」页签",
-        "Node.Action.Succeeded": "点左侧「禮包」页签"
+        "Node.Action.Succeeded": "点左侧「禮包」页签",
+        "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每周吼姆秘宝] 点「禮包」页签后进入子页超时失败，请查看 debug/on_error 截图</font>"
       }
     },
     "繁中-吼姆-点周期页签": {
@@ -1812,7 +1819,8 @@
       ],
       "focus": {
         "Node.Recognition.Succeeded": "看到「周期」子页签",
-        "Node.Action.Succeeded": "点「周期」子页签"
+        "Node.Action.Succeeded": "点「周期」子页签",
+        "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每周吼姆秘宝] 点「周期」子页签后打开周期页超时失败，请查看 debug/on_error 截图</font>"
       }
     },
     "繁中-吼姆-礼包页已打开": {
@@ -1866,7 +1874,8 @@
         "繁中-吼姆秘宝-往下拖"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "已进入「周期」页"
+        "Node.Recognition.Succeeded": "已进入「周期」页",
+        "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每周吼姆秘宝] 周期页内查找吼姆秘宝超时失败，请查看 debug/on_error 截图</font>"
       }
     },
     "繁中-吼姆-拖回顶部": {
@@ -1906,7 +1915,7 @@
         "[JumpBack]点击叉叉"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "模拟作战室今日已减负（点一键减负无弹窗）→ 返回主菜单"
+        "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [模拟作战室] 今日已减负（点一键减负无弹窗）→ 返回主菜单</font>"
       }
     },
     "繁中-材料远征-数量已满": {
@@ -1930,7 +1939,7 @@
         "[JumpBack]点击返回主菜单"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "远征数量已达上限（50/50）→ 无需派远征 → 返回主菜单"
+        "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [材料远征] 远征数量已达上限（50/50）→ 无需派远征 → 返回主菜单</font>"
       }
     },
     "材料远征-未远征": {
@@ -2023,7 +2032,7 @@
         "[JumpBack]点击返回主菜单"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "⚠ 未能确认吼姆秘宝购买成功（没变成已售罄）→ 返回主菜单"
+        "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [每周吼姆秘宝] 未能确认购买成功（未出现售罄标记）→ 返回主菜单</font>"
       }
     },
     "繁中-吼姆-已购成功": {
@@ -2044,7 +2053,7 @@
         "每周吼姆秘宝-无秘宝可领取"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "本週限購已变成 1/1 → 领取成功"
+        "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [每周吼姆秘宝] 本週限購已变成 1/1 → 领取成功</font>"
       }
     },
     "繁中-吼姆-关闭弹窗": {
@@ -2129,7 +2138,8 @@
         "[JumpBack]每日晶体核心-滑动寻找晶体核心"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "确认已在「金幣商店」（看到灵魂结晶等独有商品）"
+        "Node.Recognition.Succeeded": "确认已在「金幣商店」（看到灵魂结晶等独有商品）",
+        "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每日晶体核心] 查找或进入晶体核心购买窗口超时失败，请查看 debug/on_error 截图</font>"
       }
     },
     "每日晶体核心-数值不为1": {
@@ -2138,7 +2148,8 @@
         "每日晶体核心-点击购买"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "购买数量已设好（非 1）→ 准备点购买"
+        "Node.Recognition.Succeeded": "购买数量已设好（非 1）→ 准备点购买",
+        "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每日晶体核心] 点购买后等待确认超时失败，请查看 debug/on_error 截图</font>"
       }
     },
     "点击基础货币": {
@@ -2188,7 +2199,7 @@
         "[JumpBack]点击左上角返回_文字"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "购买操作结束（未满30个或已退出弹窗）→ 返回主菜单"
+        "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [每日晶体核心] 购买操作结束（未满30个或已退出弹窗）→ 返回主菜单</font>"
       }
     },
     "繁中-模拟作战室-减负已确认": {
@@ -2217,7 +2228,7 @@
         "[JumpBack]点击叉叉"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "减负完成（「一鍵減負」按钮已恢复）"
+        "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [模拟作战室] 减负完成（「一鍵減負」按钮已恢复）</font>"
       }
     },
     "繁中-晶体核心-购买成功提示": {
@@ -2242,7 +2253,7 @@
         "繁中-晶体核心-购买未确认"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "✓ 看到「您已購買成功」提示"
+        "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [每日晶体核心] 看到「您已購買成功」提示</font>"
       }
     },
     "每周吼姆秘宝-点击进入商店": {
@@ -2256,7 +2267,7 @@
     },
     "一元时序通行证-没货": {
       "focus": {
-        "Node.Recognition.Succeeded": "⚠ 判定虚境商店「没货」（未购买任何东西）"
+        "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [一元时序通行证] 判定虚境商店「没货」（未购买任何东西）</font>"
       }
     },
     "一元时序通行证-有货": {
@@ -2268,7 +2279,7 @@
     "一元时序通行证-确认购买": {
       "focus": {
         "Node.Recognition.Succeeded": "✓ 看到「花费1星石购买」按钮",
-        "Node.Action.Succeeded": "点购买"
+        "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [一元时序通行证] 点购买 1 星石时序通行证</font>"
       }
     },
     "一元时序通行证-已进入虚境商店": {
@@ -2276,7 +2287,8 @@
         "虚境商店-购票入口"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "已进入虚境商店 → 进入购票流程"
+        "Node.Recognition.Succeeded": "已进入虚境商店 → 进入购票流程",
+        "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [一元时序通行证] 虚境商店购票流程超时失败，请查看 debug/on_error 截图</font>"
       }
     },
     "繁中-晶体核心-收工": {
@@ -2285,7 +2297,7 @@
       "post_delay": 200,
       "next": [],
       "focus": {
-        "Node.Recognition.Succeeded": "✓ 晶体核心已买满 → 任务结束"
+        "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [每日晶体核心] 晶体核心已买满 → 任务结束</font>"
       }
     },
     "每日晶体核心-已售空": {
@@ -2296,7 +2308,7 @@
         "繁中-晶体核心-收工"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "✓ 认到「已售罄」→ 今日已买满"
+        "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [每日晶体核心] 认到「已售罄」→ 今日已买满</font>"
       }
     },
     "点击虚境商店": {
@@ -2410,7 +2422,7 @@
         "繁中-晶体核心-购买未确认"
       ],
       "focus": {
-        "Node.Recognition.Succeeded": "点「最大」后数量仍为 1（金币仅够买 0~1 个）→ 尝试购买或直接收工"
+        "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [每日晶体核心] 点「最大」后数量仍为 1（金币仅够买 0~1 个）→ 尝试购买或直接收工</font>"
       }
     },
     "繁中-虚境商店-点最大": {
