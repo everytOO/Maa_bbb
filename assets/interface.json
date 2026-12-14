@@ -21,7 +21,20 @@
         {
             "name": "桌面端",
             "type": "Win32",
-            "description": "默认使用前台 Seize 点击（最稳、几乎不丢点击，运行期间请让游戏保持前台并避免移动鼠标）；如需后台挂机可自行在高级设置中改回 PostMessageWithCursorPos。截图方式优先 PrintWindow",
+            "description": "后台兼容模式（默认，PostMessageWithCursorPos）：尽量不抢占前台，适合大多数日常挂机场景；若偶发丢点击可切换为「桌面端（前台稳定）」或在高级设置改用 SendMessageWithCursorPos。截图方式优先 PrintWindow",
+            "permission_required": true,
+            "win32": {
+                "class_regex": "UnityWndClass",
+                "window_regex": "崩坏3|崩坏3 Steam版|Honkai Impact 3|崩壊3rd",
+                "screencap": "PrintWindow", //截图方式不设置默认
+                "mouse": "PostMessageWithCursorPos",
+                "keyboard": "Seize"
+            }
+        },
+        {
+            "name": "桌面端（前台稳定）",
+            "type": "Win32",
+            "description": "前台接管模式（Seize）：直接发送系统级点击、几乎不丢点击且耗时最短；运行期间请让游戏保持前台并避免移动鼠标。截图方式优先 PrintWindow",
             "permission_required": true,
             "win32": {
                 "class_regex": "UnityWndClass",
@@ -41,7 +54,8 @@
             "name": "键鼠操作",
             "description": "当设置-操作-电脑端操作方式为\"键鼠操作方式\"时选择此项",
             "controller": [
-                "桌面端"
+                "桌面端",
+                "桌面端（前台稳定）"
             ],
             "path": [
                 "./resource/base",
@@ -52,7 +66,8 @@
             "name": "纯键盘操作",
             "description": "当设置-操作-电脑端操作方式为\"键盘操作方式\"时选择此项",
             "controller": [
-                "桌面端"
+                "桌面端",
+                "桌面端（前台稳定）"
             ],
             "path": [
                 "./resource/base",
@@ -64,7 +79,8 @@
             "name": "键鼠操作（繁中）",
             "description": "繁中客户端专用：键鼠操作方式，叠加 resource_tw 繁中兼容覆盖包",
             "controller": [
-                "桌面端"
+                "桌面端",
+                "桌面端（前台稳定）"
             ],
             "path": [
                 "./resource/base",
@@ -76,7 +92,8 @@
             "name": "纯键盘操作（繁中）",
             "description": "繁中客户端专用：键盘操作方式，叠加 resource_tw 繁中兼容覆盖包",
             "controller": [
-                "桌面端"
+                "桌面端",
+                "桌面端（前台稳定）"
             ],
             "path": [
                 "./resource/base",

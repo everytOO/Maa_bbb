@@ -1,6 +1,6 @@
 {
     // 本文件由「繁中助手」自动生成，请勿手改（改 繁中助手_规则.json 后重新「重建覆盖包」）
-    // 生成时间: 2026-12-15 02:24:54
+    // 生成时间: 2026-12-15 02:32:51
     // 节点数: 834
     // 1) OCR 的 expected 追加繁体候选（追加而非替换，简体环境不受影响）
     // 2) 普通点击保留 Click 并补充点击后停顿（避免旧版 LongPress 丢点击问题）
@@ -235,7 +235,7 @@
                 "[减減][负負]"
             ],
             "post_delay": 650,
-            "max_hit": 3
+            "max_hit": 6
         },
         "拓境战幕-烧卷领奖": {
             "expected": [
@@ -248,7 +248,7 @@
                 "[奖獎][励勵]包括活[动動][关關]卡和[极極]境[试試][炼煉]"
             ],
             "post_delay": 650,
-            "max_hit": 3
+            "max_hit": 6
         },
         "拓境战幕-奖励确认": {
             "expected": [
@@ -1122,7 +1122,7 @@
         },
         "每周吼姆秘宝-点击进入商店": {
             "post_delay": 800,
-            "max_hit": 3,
+            "max_hit": 6,
             "focus": {
                 "Node.Recognition.Succeeded": "看到主界面「商店」入口",
                 "Node.Action.Succeeded": "点主界面「商店」"
@@ -1184,7 +1184,7 @@
                 270,
                 490
             ],
-            "max_hit": 3,
+            "max_hit": 6,
             "next": [
                 "繁中-吼姆秘宝-页面有吼姆秘宝",
                 "繁中-吼姆秘宝-网格内有售罄",
@@ -1299,7 +1299,7 @@
                 "[购購][买買]"
             ],
             "post_delay": 1400,
-            "max_hit": 3,
+            "max_hit": 6,
             "pre_delay": 200,
             "next": [
                 "每日晶体核心-已售空",
@@ -1748,7 +1748,7 @@
                 "[直直]接[结結]算"
             ],
             "post_delay": 1000,
-            "max_hit": 2,
+            "max_hit": 4,
             "focus": {
                 "Node.Recognition.Succeeded": "点「直接結算」"
             }
@@ -2108,7 +2108,7 @@
                 "[直直]接[结結]算"
             ],
             "post_delay": 1000,
-            "max_hit": 2,
+            "max_hit": 4,
             "focus": {
                 "Node.Recognition.Succeeded": "点「直接結算」"
             }
@@ -2330,7 +2330,7 @@
                 "[减減][负負]",
                 "精簡"
             ],
-            "max_hit": 3
+            "max_hit": 6
         },
         "冒险委托通用-已进入接取冒险委托界面-氵前刻": {
             "expected": [
@@ -2412,7 +2412,7 @@
                 "天命[总總]部"
             ],
             "post_delay": 650,
-            "max_hit": 3
+            "max_hit": 6
         },
         "冒险委托通用-接取冒险委托消耗体力确认": {
             "expected": [
@@ -3226,7 +3226,7 @@
             ],
             "post_delay": 900,
             "action": "Click",
-            "max_hit": 3
+            "max_hit": 6
         },
         "家园远征-点击进入远征": {
             "expected": [
@@ -3307,7 +3307,7 @@
             ],
             "pre_delay": 200,
             "post_delay": 1500,
-            "max_hit": 3,
+            "max_hit": 4,
             "focus": {
                 "Node.Recognition.Succeeded": "看到「一鍵減負」按钮",
                 "Node.Action.Succeeded": "点「一鍵減負」",
@@ -3343,7 +3343,7 @@
                 "确定"
             ],
             "post_delay": 1200,
-            "max_hit": 3,
+            "max_hit": 6,
             "focus": {
                 "Node.Recognition.Succeeded": "看到减负确认弹窗",
                 "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [模拟作战室] 减负确认弹窗后推进超时失败，请查看 debug/on_error 截图</font>"
@@ -4424,7 +4424,7 @@
             ],
             "pre_delay": 200,
             "post_delay": 1000,
-            "max_hit": 3,
+            "max_hit": 6,
             "next": [
                 "返回主页后强制结束任务",
                 "[JumpBack]点击叉叉",
@@ -4437,7 +4437,7 @@
             }
         },
         "材料远征-点击一键减负": {
-            "max_hit": 2,
+            "max_hit": 5,
             "focus": {
                 "Node.Recognition.Succeeded": "看到「一鍵減負」",
                 "Node.Action.Succeeded": "点一键减负"
@@ -4608,7 +4608,7 @@
                 62
             ],
             "post_delay": 1000,
-            "max_hit": 2,
+            "max_hit": 4,
             "next": [
                 "乐土-挑战结束-关闭"
             ],
@@ -4638,7 +4638,7 @@
                 60
             ],
             "post_delay": 1200,
-            "max_hit": 2,
+            "max_hit": 4,
             "focus": {
                 "Node.Recognition.Succeeded": "点空白处关闭结算界面"
             },
@@ -4659,7 +4659,7 @@
             ],
             "action": "LongPress",
             "post_delay": 1800,
-            "max_hit": 3,
+            "max_hit": 5,
             "focus": {
                 "Node.Recognition.Succeeded": "战斗暂停菜单：点「放棄戰鬥」退出"
             },
@@ -4888,7 +4888,7 @@
                 48
             ],
             "post_delay": 1500,
-            "max_hit": 3,
+            "max_hit": 5,
             "next": [
                 "乐土-跳过剧情-确认",
                 "乐土-跳过剧情-确认-兜底",
@@ -4987,7 +4987,7 @@
             "action": "Click",
             "pre_delay": 200,
             "post_delay": 1300,
-            "max_hit": 4,
+            "max_hit": 6,
             "next": [
                 "虚境商店-时序通行证-还能买",
                 "虚境商店-时序通行证-已买满",
@@ -5106,7 +5106,7 @@
                 "[x×]\\s*90",
                 "[x×]\\s*9\\s*0"
             ],
-            "action": "LongPress",
+            "action": "Click",
             "target": [
                 285,
                 650,
@@ -5114,16 +5114,16 @@
                 55
             ],
             "post_delay": 1000,
-            "max_hit": 1,
+            "max_hit": 3,
             "next": [
                 "虚境商店-时序通行证-确认购买",
+                "虚境商店-点一元90张",
                 "虚境商店-滚回顶部"
             ],
             "focus": {
                 "Node.Recognition.Succeeded": "在列表中看到 x90 的一元票",
                 "Node.Action.Succeeded": "点开一元票的购买弹窗"
             },
-            "duration": 350,
             "pre_delay": 200
         },
         "虚境商店-滚回顶部": {
@@ -5150,7 +5150,7 @@
         },
         "虚境商店-点每周80": {
             "recognition": "DirectHit",
-            "action": "LongPress",
+            "action": "Click",
             "target": [
                 285,
                 420,
@@ -5158,16 +5158,16 @@
                 42
             ],
             "post_delay": 1000,
-            "max_hit": 2,
+            "max_hit": 4,
             "next": [
                 "虚境商店-时序通行证-还能买",
                 "虚境商店-时序通行证-已买满",
+                "虚境商店-点每周80",
                 "虚境商店-购票流程结束"
             ],
             "focus": {
                 "Node.Action.Succeeded": "点顶部第一张「時序通行證」的价格按钮，打开每周80的购买弹窗"
             },
-            "duration": 350,
             "pre_delay": 200
         },
         "虚境商店-购票流程结束": {
@@ -5200,9 +5200,10 @@
             "action": "Click",
             "pre_delay": 200,
             "post_delay": 1300,
-            "max_hit": 1,
+            "max_hit": 3,
             "next": [
                 "虚境商店-时序通行证-确认购买",
+                "虚境商店-找一元90张",
                 "虚境商店-找每周80",
                 "虚境商店-列表下滑"
             ],
@@ -5226,10 +5227,11 @@
             "action": "Click",
             "pre_delay": 200,
             "post_delay": 1300,
-            "max_hit": 3,
+            "max_hit": 5,
             "next": [
                 "虚境商店-时序通行证-还能买",
                 "虚境商店-时序通行证-已买满",
+                "虚境商店-找每周80",
                 "虚境商店-购票流程结束"
             ],
             "focus": {
@@ -5593,7 +5595,7 @@
                 50
             ],
             "post_delay": 1000,
-            "max_hit": 4,
+            "max_hit": 6,
             "next": [],
             "focus": {
                 "Node.Action.Succeeded": "点弹窗里的「一鍵打工」"
@@ -5838,7 +5840,7 @@
             "action": "Click",
             "pre_delay": 200,
             "post_delay": 1000,
-            "max_hit": 4,
+            "max_hit": 6,
             "next": [
                 "繁中-吼姆-礼包页已打开",
                 "繁中-吼姆-点周期页签",
@@ -5864,7 +5866,7 @@
             "action": "Click",
             "pre_delay": 200,
             "post_delay": 1500,
-            "max_hit": 4,
+            "max_hit": 6,
             "next": [
                 "繁中-吼姆-周期页已打开",
                 "繁中-吼姆-点周期页签",
@@ -6055,7 +6057,7 @@
             "action": "Click",
             "pre_delay": 200,
             "post_delay": 1500,
-            "max_hit": 3,
+            "max_hit": 6,
             "next": [
                 "繁中-吼姆-已购成功",
                 "繁中-吼姆秘宝-网格内有售罄",
@@ -6112,7 +6114,7 @@
             ],
             "pre_delay": 200,
             "post_delay": 1000,
-            "max_hit": 3,
+            "max_hit": 6,
             "next": [
                 "繁中-吼姆-已购成功",
                 "繁中-吼姆秘宝-网格内有售罄",
@@ -6336,7 +6338,7 @@
             "post_delay": 2000
         },
         "家园远征-尝试进入材料页寻找已远征标志": {
-            "max_hit": 3,
+            "max_hit": 5,
             "post_delay": 1200
         },
         "后勤终端-购买界面": {
@@ -6372,7 +6374,7 @@
             "action": "Click",
             "pre_delay": 200,
             "post_delay": 1000,
-            "max_hit": 2
+            "max_hit": 4
         },
         "每日晶体核心-金币不足": {
             "recognition": {
@@ -6439,7 +6441,7 @@
             "action": "Click",
             "pre_delay": 200,
             "post_delay": 1300,
-            "max_hit": 2,
+            "max_hit": 4,
             "next": [
                 "虚境商店-时序通行证-确认购买"
             ],
