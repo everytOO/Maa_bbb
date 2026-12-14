@@ -42,8 +42,17 @@ LONG_TASK_TIMEOUT_SEC = 1800
 # 普通任务中同一个节点连续命中多少次后，在 debug/agent.log 记录一次预警
 NODE_LOOP_WARN_LIMIT = 25
 
-# 普通任务中同一个节点累计命中多少次后，判定为死循环并强制止损（post_stop）
+# 普通任务中同一个节点累计命中多少次后，判定为死循环并强制止损（优先注入单任务 StopTask，不中断队列）
 NODE_LOOP_STOP_LIMIT = 80
+
+# 软止损（单任务 StopTask）触发后，若仍连续再命中多少次（极端异常未退出），才退回全局 post_stop()
+LOOP_HARD_FALLBACK_EXTRA = 5
+
+# 超时看门狗触发软止损后，宽限多少秒等待当前节点自行落入 StopTask；仍卡死再退回 post_stop()
+HARD_STOP_GRACE_SEC = 5.0
+
+# 动态注入的单任务软止损节点名（只终止当前任务，绝不拉起全局 stopping_ 导致后续任务被跳过）
+WATCHDOG_STOP_NODE = "_TaskMonitor_WatchdogStop"
 
 # 长任务（肉鸽/超弦/战斗等）允许的更高节点循环上限
 LONG_NODE_LOOP_STOP_LIMIT = 400
@@ -70,6 +79,7 @@ LONG_TASK_KEYWORDS = (
 # 框架内部辅助/通知型虚拟任务，不纳入用户视角的任务统计与看门狗计时
 IGNORED_ENTRIES = (
     "MaaTaskerPostStop",
+    WATCHDOG_STOP_NODE,
     "自定义信息_为了防止重复所以名字长一点",
     "custom通知",
 )
@@ -85,6 +95,7 @@ TRIVIAL_END_NODES = (
 UNCONFIRMED_NODE_KEYWORDS = (
     "领取未确认",
     "购买未确认",
+    "选画未响应",
     "未检测到减负异常提示",
     "尝试多次未找到已完成标志",
 )
@@ -190,6 +201,9 @@ class _TaskRunState:
     stuck_warned: bool = False
     watchdog_reason: str = ""        # "" / "timeout" / "loop"
     watchdog_detail: str = ""
+    soft_stop_requested: bool = False
+    soft_stop_nodes: set[str] = field(default_factory=set)
+    hard_stop_used: bool = False
     error_shots: list[str] = field(default_factory=list)
     verdict: str = ""
     # 按底层 ID 去重同一任务内已统计过的节点/动作，彻底杜绝重复计数
@@ -378,6 +392,7 @@ class TaskMonitorSink(TaskerEventSink):
         self._current: _TaskRunState | None = None
         self._history: list[_TaskRunState] = []
         self._timer: threading.Timer | None = None
+        self._hard_stop_timer: threading.Timer | None = None
         self._attached_taskers: set[int] = set()
         # 持有已挂载的 context sink 引用，防止底层仅保存弱引用导致被 Python GC 回收
         self._context_sinks: dict[int, Any] = {}
@@ -555,6 +570,37 @@ class TaskMonitorSink(TaskerEventSink):
         except Exception as exc:
             logger.debug(f"挂载 ContextEventSink 失败，退回 Tasker 级兜底: {exc}")
 
+    def _try_inject_stop_task(self, context: Any, node_name: str) -> bool:
+        """向当前节点动态注入一次性 StopTask 收尾节点，仅中止当前这一项任务。
+
+        为什么不直接调 tasker.post_stop()：
+          MaaFramework 的 tasker.post_stop() 会把底层 Tasker 的 stopping_ 旗标拉起。
+          GUI（MFW）紧接着往队列派发下一项任务时，若还在 stopping_ 窗口内会被直接拒收
+          （`stopping, ignore new post`），导致后续所有本来没问题的任务被整批跳过。
+          通过 context.override_pipeline 把当前卡住节点的 next 改写成 DirectHit -> StopTask，
+          实测可以干净退出当前任务，且完全不影响后续队列任务正常启动。
+        """
+        if context is None or not node_name or node_name in IGNORED_ENTRIES:
+            return False
+        override_fn = getattr(context, "override_pipeline", None)
+        if not callable(override_fn):
+            return False
+        try:
+            res = override_fn({
+                WATCHDOG_STOP_NODE: {
+                    "recognition": "DirectHit",
+                    "action": "StopTask",
+                    "next": [],
+                },
+                node_name: {
+                    "next": [WATCHDOG_STOP_NODE],
+                },
+            })
+            return res is not False
+        except Exception as exc:
+            logger.warning(f"注入单任务软止损节点失败（节点={node_name}）: {exc}")
+            return False
+
     def _on_node_pipeline(self, context: Any, noti_type: NotificationType, detail: Any):
         """统计单任务内节点重复次数，识别死循环并实时触发止损。"""
         name = _extract_node_name(detail)
@@ -564,6 +610,9 @@ class TaskMonitorSink(TaskerEventSink):
         stop_tasker: Tasker | None = None
         stop_msg = ""
         warn_msg = ""
+        soft_inject_node = ""
+        hard_fallback_msg = ""
+        fallback_post_stop = False
         node_id = _extract_int_id(detail, "node_id")
 
         with self._lock:
@@ -571,8 +620,15 @@ class TaskMonitorSink(TaskerEventSink):
             if state is None or state.status != "running":
                 return
 
+            # 若看门狗已发出软止损（如超时定时器或前序 JumpBack 节点），拦截当前节点尽快导向 StopTask
+            if state.soft_stop_requested and name not in state.soft_stop_nodes:
+                state.soft_stop_nodes.add(name)
+                soft_inject_node = name
+
             if noti_type == NotificationType.Failed:
                 state.failed_node = name
+                if soft_inject_node:
+                    pass  # 释放锁后再注入，避免持锁重入回调
                 return
 
             if noti_type == NotificationType.Succeeded:
@@ -609,31 +665,70 @@ class TaskMonitorSink(TaskerEventSink):
                 hits = 1
                 state.node_hits[name] = 1
             else:
-                return
+                hits = 0
 
-            if hits == NODE_LOOP_WARN_LIMIT and name not in state.warned_loop_nodes:
-                state.warned_loop_nodes.add(name)
-                warn_msg = f"[⚠ 高频循环预警] 任务 {state.entry} 中节点「{name}」已连续命中 {hits} 次"
+            if hits > 0:
+                if hits == NODE_LOOP_WARN_LIMIT and name not in state.warned_loop_nodes:
+                    state.warned_loop_nodes.add(name)
+                    warn_msg = f"[⚠ 高频循环预警] 任务 {state.entry} 中节点「{name}」已连续命中 {hits} 次"
 
-            stop_limit = LONG_NODE_LOOP_STOP_LIMIT if state.is_long_task else NODE_LOOP_STOP_LIMIT
-            loop_snapshot = None
-            session_start = ""
-            if hits >= stop_limit and not state.watchdog_reason:
-                state.watchdog_reason = "loop"
-                state.verdict = "🔁 死循环看门狗止损"
-                state.watchdog_detail = f"节点「{name}」单任务重复执行达 {hits} 次（上限 {stop_limit}），触发死循环看门狗止损"
-                state.failed_node = name
-                stop_msg = state.watchdog_detail
-                stop_tasker = getattr(context, "tasker", None) or self._active_tasker
-                loop_snapshot = list(self._history) + [state]
-                session_start = self._session_start_str or _format_datetime(state.start_epoch)
+                stop_limit = LONG_NODE_LOOP_STOP_LIMIT if state.is_long_task else NODE_LOOP_STOP_LIMIT
+                loop_snapshot = None
+                session_start = ""
+                if hits >= stop_limit and not state.watchdog_reason:
+                    state.watchdog_reason = "loop"
+                    state.verdict = "🔁 死循环看门狗止损"
+                    state.watchdog_detail = f"节点「{name}」单任务重复执行达 {hits} 次（上限 {stop_limit}），触发死循环看门狗止损"
+                    state.failed_node = name
+                    state.soft_stop_requested = True
+                    state.soft_stop_nodes.add(name)
+                    soft_inject_node = name
+                    stop_msg = state.watchdog_detail
+                    stop_tasker = getattr(context, "tasker", None) or self._active_tasker
+                    loop_snapshot = list(self._history) + [state]
+                    session_start = self._session_start_str or _format_datetime(state.start_epoch)
+                elif (
+                    state.watchdog_reason == "loop"
+                    and hits >= stop_limit + LOOP_HARD_FALLBACK_EXTRA
+                    and not state.hard_stop_used
+                ):
+                    state.hard_stop_used = True
+                    stop_tasker = getattr(context, "tasker", None) or self._active_tasker
+                    hard_fallback_msg = (
+                        f"节点「{name}」软止损后仍继续命中至 {hits} 次，退回强制 post_stop()"
+                    )
+                    fallback_post_stop = True
+            else:
+                loop_snapshot = None
+                session_start = ""
 
         if warn_msg:
             logger.warning(warn_msg)
-        if stop_msg and stop_tasker is not None:
+        if stop_msg:
             logger.error(f"[🔁 死循环看门狗止损] {stop_msg}")
             if loop_snapshot:
                 self._write_report(loop_snapshot, session_start)
+
+        # 优先在当前回调上下文注入 StopTask（不拉起全局 stopping_，保障后续队列任务继续执行）
+        if soft_inject_node and context is not None:
+            injected = self._try_inject_stop_task(context, soft_inject_node)
+            if not injected and stop_msg and stop_tasker is not None:
+                with self._lock:
+                    cur = self._current
+                    if cur is not None and not cur.hard_stop_used:
+                        cur.hard_stop_used = True
+                        fallback_post_stop = True
+                        hard_fallback_msg = "无法注入单任务 StopTask，退回调用 post_stop()"
+        elif stop_msg and context is None and stop_tasker is not None:
+            with self._lock:
+                cur = self._current
+                if cur is not None and not cur.hard_stop_used:
+                    cur.hard_stop_used = True
+                    fallback_post_stop = True
+                    hard_fallback_msg = "回调缺少 Context 对象，退回调用 post_stop()"
+
+        if fallback_post_stop and stop_tasker is not None:
+            logger.warning(hard_fallback_msg)
             try:
                 stop_tasker.post_stop()
             except Exception as exc:
@@ -641,62 +736,87 @@ class TaskMonitorSink(TaskerEventSink):
 
     def _on_node_action(self, context: Any, noti_type: NotificationType, detail: Any):
         """统计真实点击/滑动等动作次数，识别「什么都没做就结束」的可疑任务。"""
+        act_name = _extract_node_name(detail)
+        if act_name in IGNORED_ENTRIES:
+            return
+        soft_inject_node = ""
+
         with self._lock:
             state = self._current
             if state is None or state.status != "running":
                 return
 
-            if noti_type == NotificationType.Failed:
-                name = _extract_node_name(detail)
-                if name:
-                    state.failed_node = name
-                return
+            if (
+                state.soft_stop_requested
+                and act_name
+                and act_name not in IGNORED_ENTRIES
+                and act_name not in state.soft_stop_nodes
+            ):
+                state.soft_stop_nodes.add(act_name)
+                soft_inject_node = act_name
 
-            if noti_type == NotificationType.Succeeded:
+            if noti_type == NotificationType.Failed:
+                if act_name:
+                    state.failed_node = act_name
+            elif noti_type == NotificationType.Succeeded:
                 act = _extract_action_type(detail)
                 if act not in (None, "DoNothing", ""):
                     aid = _extract_action_id(detail)
                     if aid > 0:
                         if aid in state.seen_action_ids:
-                            return
-                        state.seen_action_ids.add(aid)
-                    state.real_actions += 1
+                            aid = -1
+                        else:
+                            state.seen_action_ids.add(aid)
+                    if aid != -1:
+                        state.real_actions += 1
+
+        if soft_inject_node and context is not None:
+            self._try_inject_stop_task(context, soft_inject_node)
 
     def _on_node_next_list(self, context: Any, noti_type: NotificationType, detail: Any):
         """监测 NextList 连续空转次数，连续 10 次未匹配时提前告警「疑似卡住等待中」。"""
         name = _extract_node_name(detail) or "未知节点"
         warn_msg = ""
+        soft_inject_node = ""
 
         with self._lock:
             state = self._current
             if state is None or state.status != "running":
                 return
 
+            # 超时或死循环软止损触发后，只要当前节点还在 NextList 轮询中，就立即将其改写为 StopTask
+            if (
+                state.soft_stop_requested
+                and name != "未知节点"
+                and name not in IGNORED_ENTRIES
+                and name not in state.soft_stop_nodes
+            ):
+                state.soft_stop_nodes.add(name)
+                soft_inject_node = name
+
             if noti_type == NotificationType.Succeeded:
                 state.stuck_polls = 0
                 state.stuck_node = ""
                 state.stuck_warned = False
-                return
+            elif noti_type == NotificationType.Failed:
+                if state.stuck_node == name:
+                    state.stuck_polls += 1
+                else:
+                    state.stuck_node = name
+                    state.stuck_polls = 1
+                    state.stuck_warned = False
 
-            if noti_type != NotificationType.Failed:
-                return
+                if state.stuck_polls == NEXT_LIST_STUCK_POLLS and not state.stuck_warned:
+                    state.stuck_warned = True
+                    warn_msg = f"[⏳ 疑似卡住等待中] 停在节点「{name}」已连续未匹配 {state.stuck_polls} 次"
 
-            if state.stuck_node == name:
-                state.stuck_polls += 1
-            else:
-                state.stuck_node = name
-                state.stuck_polls = 1
-                state.stuck_warned = False
-
-            if state.stuck_polls == NEXT_LIST_STUCK_POLLS and not state.stuck_warned:
-                state.stuck_warned = True
-                warn_msg = f"[⏳ 疑似卡住等待中] 停在节点「{name}」已连续未匹配 {state.stuck_polls} 次"
-
+        if soft_inject_node and context is not None:
+            self._try_inject_stop_task(context, soft_inject_node)
         if warn_msg:
             logger.warning(warn_msg)
 
     def _on_watchdog_timeout(self, tasker: Tasker, task_id: int, entry: str, limit_sec: int):
-        """wall-clock 超时看门狗回调：严格核对 task_id，避免误杀后续已经切换的新任务。"""
+        """wall-clock 超时看门狗回调：先标记软止损并在宽限期内让当前任务自行 StopTask，避免连坐后续任务。"""
         with self._lock:
             state = self._current
             if state is None or state.task_id != task_id or state.status != "running":
@@ -709,29 +829,58 @@ class TaskMonitorSink(TaskerEventSink):
                 f"任务「{entry}」运行已达 {elapsed:.1f}s（超过上限 {limit_sec}s），"
                 f"最后节点={state.last_node or '无'}，触发超时看门狗止损"
             )
+            state.soft_stop_requested = True
             detail_msg = state.watchdog_detail
             snapshot = list(self._history) + [state]
             session_start = self._session_start_str or _format_datetime(state.start_epoch)
 
+            hard_timer = threading.Timer(
+                HARD_STOP_GRACE_SEC,
+                self._on_hard_stop_fallback,
+                args=(tasker, task_id, entry),
+            )
+            hard_timer.daemon = True
+            hard_timer.start()
+            self._hard_stop_timer = hard_timer
+
         logger.error(f"[⏱ 超时看门狗止损] {detail_msg}")
         self._write_report(snapshot, session_start)
+
+    def _on_hard_stop_fallback(self, tasker: Tasker, task_id: int, entry: str):
+        """超时软止损宽限期兜底：仅当游戏/自订动作完全僵死无回调时，才退回全局 post_stop()。"""
+        with self._lock:
+            state = self._current
+            if (
+                state is None
+                or state.task_id != task_id
+                or state.status != "running"
+                or state.hard_stop_used
+            ):
+                return
+            state.hard_stop_used = True
+
+        logger.warning(
+            f"任务「{entry}」在 {HARD_STOP_GRACE_SEC:.0f}s 软止损宽限期内未退出（可能卡在长动作/自定义脚本），退回调用 post_stop()"
+        )
         try:
             tasker.post_stop()
         except Exception as exc:
-            logger.error(f"超时看门狗调用 post_stop 失败: {exc}")
+            logger.error(f"超时兜底调用 post_stop 失败: {exc}")
 
     # ------------------------------------------------------------------
     # 兜底明细采集与原子写入体检报告
     # ------------------------------------------------------------------
 
     def _cancel_timer_locked(self):
-        """在持锁状态下安全取消上一个看门狗定时器。"""
-        if self._timer is not None:
-            try:
-                self._timer.cancel()
-            except Exception:
-                pass
-            self._timer = None
+        """在持锁状态下安全取消看门狗主定时器与超时软止损宽限兜底定时器。"""
+        for attr in ("_timer", "_hard_stop_timer"):
+            t = getattr(self, attr, None)
+            if t is not None:
+                try:
+                    t.cancel()
+                except Exception:
+                    pass
+                setattr(self, attr, None)
 
     def _populate_from_task_detail(self, tasker: Tasker, state: _TaskRunState):
         """若无 ContextEventSink 数据，退回通过 Tasker.get_task_detail() 补齐节点与动作数。"""
@@ -751,6 +900,8 @@ class TaskMonitorSink(TaskerEventSink):
                 nm = _get_field(nd, "name", "") or ""
                 if nm:
                     nm_s = str(nm)
+                    if nm_s in IGNORED_ENTRIES:
+                        continue
                     if nm_s not in state.hit_nodes:
                         state.hit_nodes.append(nm_s)
                     if nm_s not in TRIVIAL_END_NODES:

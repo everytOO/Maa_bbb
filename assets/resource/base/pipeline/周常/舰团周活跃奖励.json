@@ -78,7 +78,7 @@
             "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [舰团周活跃] 领取舰团周活跃奖励</font>"
         },
         "target_offset": [
-            -150,
+            -125,
             0,
             0,
             0

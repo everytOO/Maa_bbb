@@ -21,13 +21,13 @@
         {
             "name": "桌面端",
             "type": "Win32",
-            "description": "截图方式优先PrintWindow,截图参数请自行在PrintWindow、FramePool和GDI中选择,用的不行就设置里打开高级设置好后自己改一下",
+            "description": "默认使用前台 Seize 点击（最稳、几乎不丢点击，运行期间请让游戏保持前台并避免移动鼠标）；如需后台挂机可自行在高级设置中改回 PostMessageWithCursorPos。截图方式优先 PrintWindow",
             "permission_required": true,
             "win32": {
                 "class_regex": "UnityWndClass",
                 "window_regex": "崩坏3|崩坏3 Steam版|Honkai Impact 3|崩壊3rd",
                 "screencap": "PrintWindow", //截图方式不设置默认
-                "mouse": "PostMessageWithCursorPos",
+                "mouse": "Seize",
                 "keyboard": "Seize"
             }
         },

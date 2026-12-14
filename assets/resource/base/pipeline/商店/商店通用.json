@@ -13,9 +13,9 @@
         "action": "LongPress",
         "target_offset": [
             0,
+            25,
             0,
-            0,
-            100
+            50
         ],
         "duration": 1000
     },

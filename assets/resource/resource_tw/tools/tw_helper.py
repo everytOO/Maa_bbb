@@ -329,8 +329,25 @@ def generate_overlay(rules=None, log=print):
             overlay[name] = upd
 
     # 节点补丁最后覆盖（expected 追加；expected_replace 整体替换）
+    # 关键防呆：MaaFramework v5 中若补丁把原节点的 action 类型改写为另一类型（例如 LongPress -> Click），
+    # 却没显式重设 target / target_offset，会连带丢掉原节点的点击坐标/偏移量。因此这里自动继承原节点坐标字段。
     for name, fields in patches.items():
         cur = overlay.setdefault(name, {})
+        base_node = eff.get(name, {})
+        if 'action' in fields and base_node:
+            old_act = action_type(base_node)
+            raw_new_act = fields.get('action')
+            new_act = raw_new_act.get('type', 'Click') if isinstance(raw_new_act, dict) else raw_new_act
+            if old_act != new_act:
+                base_act_param = {}
+                if isinstance(base_node.get('action'), dict):
+                    base_act_param = base_node['action'].get('param') or {}
+                for coord_key in ('target', 'target_offset'):
+                    if coord_key not in fields and coord_key not in cur:
+                        if coord_key in base_node:
+                            cur[coord_key] = base_node[coord_key]
+                        elif coord_key in base_act_param:
+                            cur[coord_key] = base_act_param[coord_key]
         for k, val in fields.items():
             if k == 'expected':
                 cur.setdefault('expected', [])
@@ -354,7 +371,7 @@ def write_overlay(overlay):
         f"生成时间: {now()}",
         f"节点数: {len(overlay)}",
         "1) OCR 的 expected 追加繁体候选（追加而非替换，简体环境不受影响）",
-        "2) UI 的 Click 改成 LongPress + duration（Click 没有 duration 字段，框架写死按住 50ms）",
+        "2) 普通点击保留 Click 并补充点击后停顿（避免旧版 LongPress 丢点击问题）",
         "回滚：删除本目录，并在「繁中助手」里点「停用繁中兼容」",
     ]
     body = json.dumps(overlay, ensure_ascii=False, indent=4)[1:-1].strip('\n')
@@ -1089,12 +1106,21 @@ def classify_runs(log=print):
                 elif '[msg=Node.PipelineNode.Failed]' in line:
                     cur['failed_node'] = d.get('name') or cur['failed_node']
                 elif '[msg=Node.Action.Succeeded]' in line:
+                    # TaskMonitor 看门狗注入的单任务 StopTask 节点：记为看门狗止损，但不混入业务动作计数
+                    nm = d.get('name') or ''
+                    if nm == '_TaskMonitor_WatchdogStop':
+                        cur['stopped'] = True
+                        continue
                     # 统计真实点击/滑动等动作次数：用来抓「没报错但其实 0 动作空过」的情况
                     ad = d.get('action_details') or {}
                     if ad.get('action') not in (None, 'DoNothing'):
                         cur['acts'] += 1
                 elif '[msg=Node.Recognition.Succeeded]' in line:
-                    cur['events'].append((d.get('name') or '', d.get('focus') or {}))
+                    nm = d.get('name') or ''
+                    if nm == '_TaskMonitor_WatchdogStop':
+                        cur['stopped'] = True
+                        continue
+                    cur['events'].append((nm, d.get('focus') or {}))
 
     if not runs:
         log('maafw.log 中未找到任何任务执行记录')
@@ -1190,7 +1216,7 @@ def classify_runs(log=print):
         else:
             # 即使 Tasker 返回 Succeeded，也必须核查命中的业务结局节点，如实区分：未确认 / 缺资源 / 纯跳过 / 真做成
             node_names = [n for n, _ in r['events'] if n]
-            unconfirmed_kws = ('领取未确认', '购买未确认', '未检测到减负异常提示', '尝试多次未找到已完成标志')
+            unconfirmed_kws = ('领取未确认', '购买未确认', '选画未响应', '未检测到减负异常提示', '尝试多次未找到已完成标志')
             resource_kws = ('金币不足', '关闭获取小提示', '休假券不足', '挑战书不足', '挑战书是否为0', '资源不足', '体力不足', '无体力药', '次数不足', '无法派遣的S+任务')
             done_kws = ('奖励领取成功弹窗', '确认奖励', '确认远征奖励领取', '远征派遣结束', '有可提取的溢出体力',
                         '点一下领取金币', '可以打工', '打工-领奖励-有可领取奖励', '购买后弹窗处理', '购买成功提示',

@@ -28,6 +28,7 @@
             "[JumpBack]误触-不进入第二部确认",
             "[JumpBack]今日不再提示是否跳过剧情-单次确认动作",
             "[JumpBack]点击叉叉",
+            "[JumpBack]点击红叉叉",
             "[JumpBack]进入游戏-月卡领取-15天奖励",
             "[JumpBack]启动游戏-领取月卡",
             "[JumpBack]领取一切确认",
@@ -103,7 +104,7 @@
         "recognition": {
             "type": "OCR",
             "param": {
-                "threshold": 0.85,
+                "threshold": 0.65,
                 "roi": [
                     0,
                     0,
@@ -111,6 +112,7 @@
                     102
                 ],
                 "expected": [
+                    "返回",
                     "返",
                     "回"
                 ]

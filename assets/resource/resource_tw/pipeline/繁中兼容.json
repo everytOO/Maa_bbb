@@ -1,9 +1,9 @@
 {
     // 本文件由「繁中助手」自动生成，请勿手改（改 繁中助手_规则.json 后重新「重建覆盖包」）
-    // 生成时间: 2026-12-13 00:05:29
+    // 生成时间: 2026-12-15 02:24:54
     // 节点数: 834
     // 1) OCR 的 expected 追加繁体候选（追加而非替换，简体环境不受影响）
-    // 2) UI 的 Click 改成 LongPress + duration（Click 没有 duration 字段，框架写死按住 50ms）
+    // 2) 普通点击保留 Click 并补充点击后停顿（避免旧版 LongPress 丢点击问题）
     // 回滚：删除本目录，并在「繁中助手」里点「停用繁中兼容」
         "特殊返回返回识别集": {
             "post_delay": 650
@@ -290,8 +290,9 @@
                 "[当當]期[内內]容"
             ],
             "action": "Click",
-            "post_delay": 900,
-            "max_hit": 6
+            "pre_delay": 200,
+            "post_delay": 1200,
+            "max_hit": 10
         },
         "每周分享-点击下载-仅模拟器会触发": {
             "post_delay": 650
@@ -979,6 +980,12 @@
                 "家[园園]商店"
             ],
             "action": "Click",
+            "target_offset": [
+                0,
+                30,
+                0,
+                30
+            ],
             "pre_delay": 200,
             "post_delay": 1300
         },
@@ -1281,8 +1288,8 @@
                 "金币商店",
                 "金[币幣]商店"
             ],
-            "post_delay": 800,
-            "max_hit": 2,
+            "post_delay": 1200,
+            "max_hit": 6,
             "action": "Click",
             "pre_delay": 200
         },
