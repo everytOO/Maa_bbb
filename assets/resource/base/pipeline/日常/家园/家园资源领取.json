@@ -148,8 +148,98 @@
             "取出体力"
         ],
         "action": "Click",
+        // 点击后仅保留短延迟，避免「体力已达上限」浮动提示淡出导致漏检
+        "post_delay": 350,
         "focus": {
-            "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [家园资源] 已提取家园溢出体力 → 返回主菜单</font>"
+            "Node.Action.Succeeded": "尝试点击「取出体力」提取家园溢出体力"
+        },
+        // 必须经过提取结果判定，不能一点就报成功
+        "next": [
+            "家园资源领取-体力已达上限无法提取",
+            "家园资源领取-提取后体力槽已空",
+            "家园资源领取-溢出体力提取成功",
+            "家园资源领取-提取结果未确认"
+        ]
+    },
+    "家园资源领取-体力已达上限无法提取": {
+        "roi": [
+            340,
+            285,
+            600,
+            120
+        ],
+        "recognition": "OCR",
+        "expected": [
+            "上限",
+            "已满",
+            "无法取出",
+            "超过上限"
+        ],
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [家园资源] 当前体力已达上限，无法提取溢出体力 → 关闭弹窗并返回主菜单</font>"
+        },
+        "next": [
+            "成功进入游戏主菜单",
+            "[JumpBack]舰长~真的要退出游戏吗-否",
+            "[JumpBack]点击叉叉",
+            "[JumpBack]点击左上角返回",
+            "[JumpBack]点击左上角返回_文字"
+        ]
+    },
+    "家园资源领取-提取后体力槽已空": {
+        "roi": [
+            361,
+            241,
+            125,
+            90
+        ],
+        "recognition": "TemplateMatch",
+        "template": [
+            "日常/家园/资源领取/可领取体力为0.png"
+        ],
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [家园资源] 已成功提取家园溢出体力 → 返回主菜单</font>"
+        },
+        "next": [
+            "成功进入游戏主菜单",
+            "[JumpBack]舰长~真的要退出游戏吗-否",
+            "[JumpBack]点击叉叉",
+            "[JumpBack]点击左上角返回",
+            "[JumpBack]点击左上角返回_文字"
+        ]
+    },
+    "家园资源领取-溢出体力提取成功": {
+        "roi": [
+            532,
+            118,
+            387,
+            131
+        ],
+        "inverse": true,
+        "recognition": "OCR",
+        "expected": [
+            "体力补充",
+            "请选择需要取出的体力值"
+        ],
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [家园资源] 已成功提取家园溢出体力 → 返回主菜单</font>"
+        },
+        "next": [
+            "成功进入游戏主菜单",
+            "[JumpBack]舰长~真的要退出游戏吗-否",
+            "[JumpBack]点击叉叉",
+            "[JumpBack]点击左上角返回",
+            "[JumpBack]点击左上角返回_文字"
+        ]
+    },
+    "家园资源领取-提取结果未确认": {
+        "recognition": "DirectHit",
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [家园资源] 点击「取出体力」后弹窗仍未关闭（当前体力可能已满）→ 关闭弹窗并返回主菜单</font>"
         },
         "next": [
             "成功进入游戏主菜单",

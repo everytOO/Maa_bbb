@@ -224,7 +224,7 @@
         "pre_delay": 2500,
         "action": "Click",
         "focus": {
-            "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [每周分享] 已执行每周分享 → 返回主菜单</font>"
+            "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [每周分享] 已点击分享按钮 → 返回主菜单</font>"
         },
         "next": [
             "成功进入游戏主菜单",

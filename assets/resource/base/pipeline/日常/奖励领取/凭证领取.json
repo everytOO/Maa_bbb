@@ -120,8 +120,7 @@
         },
         "post_delay": 300,
         "focus": {
-            "Node.Recognition.Succeeded": "检查到先锋凭证存在未领取奖励",
-            "Node.Action.Succeeded": "尝试点击先锋凭证奖励位"
+            "Node.Recognition.Succeeded": "探测先锋凭证首个亮色奖励位，点击验证是否可领取"
         },
         "next": [
             "[JumpBack]凭证奖励领取-每周历练箱",
@@ -448,8 +447,7 @@
         },
         "post_delay": 500,
         "focus": {
-            "Node.Recognition.Succeeded": "检查到进阶凭证存在未领取奖励",
-            "Node.Action.Succeeded": "尝试点击进阶凭证奖励位"
+            "Node.Recognition.Succeeded": "探测进阶凭证首个亮色奖励位，点击验证是否可领取"
         },
         "next": [
             "凭证奖励领取-奖励获得弹窗-结束任务",
@@ -605,8 +603,7 @@
         },
         "post_delay": 300,
         "focus": {
-            "Node.Recognition.Succeeded": "检查到精英凭证存在未领取奖励",
-            "Node.Action.Succeeded": "尝试点击精英凭证奖励位"
+            "Node.Recognition.Succeeded": "探测精英凭证首个亮色奖励位，点击验证是否可领取"
         },
         "next": [
             "凭证奖励领取-奖励获得弹窗-结束任务",
