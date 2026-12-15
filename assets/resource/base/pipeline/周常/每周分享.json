@@ -74,7 +74,8 @@
             "[JumpBack]点击红叉叉",
             "[JumpBack]点击叉叉",
             "[JumpBack]点击空白位置关闭",
-            "[JumpBack]每周分享-滑动寻找分享任务"
+            "[JumpBack]每周分享-滑动寻找分享任务",
+            "每周分享-未找到分享任务"
         ]
     },
     "每周分享-滑动寻找分享任务": {
@@ -90,17 +91,43 @@
         ],
         "inverse": true,
         "action": "Swipe",
+        // 使用 2 元素精确点位（v5 中 [x, y, 0, 0] 会展开到屏幕边缘导致随机/反向滑动）
         "begin": [
             741,
-            443,
-            0,
-            0
+            560
         ],
         "end": [
             741,
-            300,
-            0,
-            0
+            220
+        ],
+        "duration": 600,
+        "post_delay": 500,
+        "max_hit": 15
+    },
+    "每周分享-未找到分享任务": {
+        // 列表滑满上限仍留在任务页且未见分享任务（通常本周已完成），安全跳过并返回主菜单
+        "roi": [
+            212,
+            656,
+            160,
+            50
+        ],
+        "recognition": "OCR",
+        "expected": [
+            "每日历练值"
+        ],
+        "action": "DoNothing",
+        "post_delay": 300,
+        "focus": {
+            "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [每周分享] 列表未找到每周分享任务（可能本周已完成）→ 返回主菜单</font>"
+        },
+        "next": [
+            "成功进入游戏主菜单",
+            "[JumpBack]点击返回主菜单",
+            "[JumpBack]通用-按键Home返回主菜单",
+            "[JumpBack]点击左上角返回",
+            "[JumpBack]点击左上角返回_文字",
+            "[JumpBack]点击叉叉"
         ]
     },
     "每周分享-点击进入选画分享界面": {
@@ -115,6 +142,7 @@
             "商店/每周/每周分享/每周分享-小水晶图标.png"
         ],
         "action": "Click",
+        "post_delay": 1000,
         "target_offset": [
             300,
             0,

@@ -1227,7 +1227,7 @@ def classify_runs(log=print):
             skip_kws = ('无可领取', '不可领取', '已购空', '已售空', '已买满', '数量已满', '今日已买过', '静默结束',
                         '打不了工', '无秘宝可领取', '今日无需再减负', '未开启', '已领取完毕', '点击领取后领取失败',
                         '奖励未满但已无可领取', '可提取体力为0', '无可减负条件', '无模拟作战室可点击', '已发布需求', '没货',
-                        '已远征', '已在远征中', '本周已限购跳过', '本周已售罄跳过', '未找到可购通行证')
+                        '已远征', '已在远征中', '本周已限购跳过', '本周已售罄跳过', '未找到可购通行证', '未找到分享任务')
             if any(any(k in n for k in unconfirmed_kws) for n in node_names):
                 verdict = '⚠ 未确认/疑似未生效'
             elif any(any(k in n for k in resource_kws) for n in node_names) and not any(any(k in n for k in done_kws) for n in node_names):

@@ -52,18 +52,16 @@
             "刷新倒计时"
         ],
         "action": "Swipe",
+        // 使用 2 元素精确点位，避免 v5 中 [x, y, 0, 0] 展开到屏幕边缘导致滑偏
         "begin": [
             1066,
-            700,
-            0,
-            0
+            680
         ],
         "end": [
             1066,
-            400,
-            0,
-            0
+            380
         ],
+        "duration": 500,
         "post_delay": 1000,
         "focus": {
             "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [后勤终端] 浏览/购买商品超时失败，请查看 debug/on_error 截图</font>"
@@ -143,6 +141,13 @@
             "商店/每日/后勤终端/星石货币.png"
         ],
         "action": "Click",
+        // 稍微向价格按钮中部偏移并收窄上下边缘，减少边缘点空
+        "target_offset": [
+            15,
+            6,
+            10,
+            -14
+        ],
         "post_delay": 1000,
         "focus": {
             "Node.Action.Succeeded": "选中所选货币商品准备购买"
@@ -223,16 +228,13 @@
         "action": "Swipe",
         "begin": [
             1066,
-            700,
-            0,
-            0
+            680
         ],
         "end": [
             1066,
-            400,
-            0,
-            0
-        ]
+            380
+        ],
+        "duration": 500
     },
     "后勤终端-碎片溢出处理": {
         "roi": [
