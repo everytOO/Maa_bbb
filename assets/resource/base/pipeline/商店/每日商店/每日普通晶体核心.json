@@ -93,7 +93,9 @@
         "next": [
             "每日晶体核心-金币不足",
             "每日晶体核心-数值不为1",
-            "[JumpBack]每日晶体核心-点击最大"
+            "[JumpBack]每日晶体核心-点击最大",
+            // 金币仅够买 1 个时点「最大」后数值仍为 1，耗尽点击次数后走单买兜底
+            "每日晶体核心-数量为1兜底"
         ],
         "timeout": 10000,
         "on_error": [
@@ -127,8 +129,11 @@
             "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [每日晶体核心] 金币不足，跳过购买（请检查金币或关闭此任务）</font>"
         },
         "next": [
+            "返回主页后强制结束任务",
             "成功进入游戏主菜单",
+            "[JumpBack]点击叉叉",
             "[JumpBack]点击返回主菜单",
+            "[JumpBack]通用-按键Home返回主菜单",
             "[JumpBack]点击左上角返回",
             "[JumpBack]点击左上角返回_文字"
         ]
@@ -145,7 +150,21 @@
             "最大"
         ],
         "action": "Click",
-        "post_delay": 1500
+        "post_delay": 1500,
+        "max_hit": 4
+    },
+    "每日晶体核心-数量为1兜底": {
+        // 点「最大」达到上限后数量仍为 1（金币仅够买 1 个），直接尝试购买并由后继节点核实结果
+        "recognition": "DirectHit",
+        "action": "DoNothing",
+        "max_hit": 1,
+        "focus": {
+            "Node.Recognition.Succeeded": "当前可买数量为 1，尝试点击购买"
+        },
+        "next": [
+            "每日晶体核心-点击购买",
+            "每日晶体核心-购买未确认"
+        ]
     },
     "每日晶体核心-数值不为1": {
         "roi": [
@@ -192,8 +211,8 @@
             "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每日晶体核心] 点击购买后等待确认超时失败，请查看 debug/on_error 截图</font>"
         },
         "next": [
-            "每日晶体核心-已进入金币商店",
-            "[JumpBack]每日晶体核心-点击购买"
+            "每日晶体核心-点击购买",
+            "每日晶体核心-已售空"
         ]
     },
     "每日晶体核心-已售空": {
@@ -211,8 +230,10 @@
             "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [每日晶体核心] 今日晶体核心已售罄 → 返回主菜单</font>"
         },
         "next": [
+            "返回主页后强制结束任务",
             "成功进入游戏主菜单",
             "[JumpBack]点击返回主菜单",
+            "[JumpBack]通用-按键Home返回主菜单",
             "[JumpBack]点击左上角返回",
             "[JumpBack]点击左上角返回_文字"
         ]
@@ -255,8 +276,96 @@
             "购买"
         ],
         "action": "Click",
+        "pre_delay": 200,
+        "post_delay": 1400,
+        "max_hit": 6,
         "focus": {
-            "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [每日晶体核心] 已点击购买晶体核心</font>"
-        }
+            "Node.Action.Succeeded": "尝试点击「购买」晶体核心"
+        },
+        // 点击购买后必须确认购买成功提示或售罄状态，不能一点即报成功
+        "next": [
+            "每日晶体核心-购买成功提示",
+            "每日晶体核心-购满售罄返回",
+            "每日晶体核心-点击购买",
+            "每日晶体核心-购买未确认"
+        ]
+    },
+    "每日晶体核心-购满售罄返回": {
+        // 仅在点击「购买」之后识别到「已售罄」时命中，避免与进店前「已售空跳过」混淆
+        "roi": [
+            240,
+            78,
+            1016,
+            641
+        ],
+        "recognition": "OCR",
+        "expected": [
+            "已售罄"
+        ],
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [每日晶体核心] 确认已购满售罄，本次购买完成 → 返回主菜单</font>"
+        },
+        "next": [
+            "返回主页后强制结束任务",
+            "成功进入游戏主菜单",
+            "[JumpBack]点击返回主菜单",
+            "[JumpBack]通用-按键Home返回主菜单",
+            "[JumpBack]点击左上角返回",
+            "[JumpBack]点击左上角返回_文字"
+        ]
+    },
+    "每日晶体核心-购买成功提示": {
+        "roi": [
+            240,
+            260,
+            800,
+            260
+        ],
+        "recognition": "OCR",
+        "expected": [
+            "您已购买成功",
+            "已购买成功",
+            "购买成功"
+        ],
+        "action": "DoNothing",
+        "post_delay": 400,
+        "focus": {
+            "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [每日晶体核心] 看到「您已购买成功」提示</font>"
+        },
+        "next": [
+            "每日晶体核心-收工返回"
+        ]
+    },
+    "每日晶体核心-收工返回": {
+        "recognition": "DirectHit",
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [每日晶体核心] 本次购买完成，收工 → 返回主菜单</font>"
+        },
+        "next": [
+            "返回主页后强制结束任务",
+            "[JumpBack]点击叉叉",
+            "[JumpBack]点击返回主菜单",
+            "[JumpBack]通用-按键Home返回主菜单",
+            "[JumpBack]点击左上角返回",
+            "[JumpBack]点击左上角返回_文字"
+        ]
+    },
+    "每日晶体核心-购买未确认": {
+        "recognition": "DirectHit",
+        "action": "DoNothing",
+        "post_delay": 300,
+        "focus": {
+            "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [每日晶体核心] 购买操作结束（未满30个或已退出弹窗）→ 返回主菜单</font>"
+        },
+        "next": [
+            "返回主页后强制结束任务",
+            "[JumpBack]点击叉叉",
+            "[JumpBack]点击返回主菜单",
+            "[JumpBack]通用-按键Home返回主菜单",
+            "[JumpBack]点击左上角返回",
+            "[JumpBack]点击左上角返回_文字"
+        ]
     }
 }

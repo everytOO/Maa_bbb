@@ -1,7 +1,7 @@
 {
     // 本文件由「繁中助手」自动生成，请勿手改（改 繁中助手_规则.json 后重新「重建覆盖包」）
-    // 生成时间: 2026-12-15 17:48:39
-    // 节点数: 844
+    // 生成时间: 2026-12-15 18:03:52
+    // 节点数: 804
     // 1) OCR 的 expected 追加繁体候选（追加而非替换，简体环境不受影响）
     // 2) 普通点击保留 Click 并补充点击后停顿（避免旧版 LongPress 丢点击问题）
     // 回滚：删除本目录，并在「繁中助手」里点「停用繁中兼容」
@@ -1221,18 +1221,10 @@
             ]
         },
         "一元时序通行证-有货": {
-            "post_delay": 650,
-            "focus": {
-                "Node.Recognition.Succeeded": "✓ 判定虚境商店「有货」，准备购买",
-                "Node.Action.Succeeded": "点价格准备购买"
-            }
+            "post_delay": 650
         },
         "一元时序通行证-确认购买": {
-            "post_delay": 650,
-            "focus": {
-                "Node.Recognition.Succeeded": "✓ 看到「花费1星石购买」按钮",
-                "Node.Action.Succeeded": "<font color=\"#2E9B4B\">✅ [一元时序通行证] 点购买 1 星石时序通行证</font>"
-            }
+            "post_delay": 650
         },
         "点击后勤终端": {
             "expected": [
@@ -1301,20 +1293,17 @@
             "expected": [
                 "购买",
                 "[购購][买買]"
-            ],
-            "post_delay": 1400,
-            "max_hit": 6,
-            "pre_delay": 200,
-            "next": [
-                "每日晶体核心-已售空",
-                "繁中-晶体核心-购买成功提示",
-                "每日晶体核心-点击购买",
-                "繁中-晶体核心-购买未确认"
-            ],
-            "focus": {
-                "Node.Action.Succeeded": "点「购买」"
-            },
-            "action": "Click"
+            ]
+        },
+        "每日晶体核心-购买成功提示": {
+            "expected": [
+                "您已购买成功",
+                "已购买成功",
+                "购买成功",
+                "您已[购購][买買]成功",
+                "已[购購][买買]成功",
+                "[购購][买買]成功"
+            ]
         },
         "换星石-点击进入背包": {
             "post_delay": 650
@@ -1751,7 +1740,6 @@
                 "直接结算",
                 "[直直]接[结結]算"
             ],
-            "post_delay": 1000,
             "max_hit": 4,
             "focus": {
                 "Node.Recognition.Succeeded": "点「直接結算」"
@@ -2111,7 +2099,6 @@
                 "直接结算",
                 "[直直]接[结結]算"
             ],
-            "post_delay": 1000,
             "max_hit": 4,
             "focus": {
                 "Node.Recognition.Succeeded": "点「直接結算」"
@@ -2319,27 +2306,12 @@
                 "获得奖励",
                 "[领領]取[奖獎][励勵]",
                 "[获獲]得[奖獎][励勵]"
-            ],
-            "post_delay": 1000,
-            "roi": [
-                520,
-                115,
-                250,
-                95
             ]
         },
         "材料远征-已远征": {
             "expected": [
                 "次数已耗",
                 "次[数數]已耗"
-            ],
-            "next": [
-                "返回主页后强制结束任务",
-                "[JumpBack]相关资源下载-取消",
-                "[JumpBack]点击返回主菜单",
-                "[JumpBack]通用-按键Home返回主菜单",
-                "[JumpBack]点击左上角返回",
-                "[JumpBack]点击左上角返回_文字"
             ]
         },
         "材料远征-减负完成返回": {
@@ -3373,15 +3345,7 @@
             "expected": [
                 "一键减负",
                 "一[键鍵][减減][负負]"
-            ],
-            "pre_delay": 200,
-            "post_delay": 1500,
-            "max_hit": 4,
-            "focus": {
-                "Node.Recognition.Succeeded": "看到「一鍵減負」按钮",
-                "Node.Action.Succeeded": "点「一鍵減負」",
-                "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [模拟作战室] 点击一键减负失败或超时，请查看 debug/on_error 截图</font>"
-            }
+            ]
         },
         "模拟作战室-已进入模拟作战室": {
             "expected": [
@@ -3389,20 +3353,7 @@
                 ".*斗至今还历历在目",
                 "模[拟擬]作[战戰]室",
                 ".*[斗鬥]至今[还還][历歷][历歷]在目"
-            ],
-            "next": [
-                "模拟作战室-无可减负条件",
-                "[JumpBack]模拟作战室-确认减负奖励",
-                "模拟作战室-关闭获取小提示",
-                "[JumpBack]模拟作战室-减负确认",
-                "[JumpBack]模拟作战室-点击减负",
-                "模拟作战室-点击进入模拟作战室",
-                "繁中-模拟作战室-今日无需再减负"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "已进入模拟作战室页面",
-                "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [模拟作战室] 执行减负操作超时失败，请查看 debug/on_error 截图</font>"
-            }
+            ]
         },
         "模拟作战室-减负确认": {
             "expected": [
@@ -3411,8 +3362,6 @@
                 "確定",
                 "确定"
             ],
-            "post_delay": 1200,
-            "max_hit": 6,
             "focus": {
                 "Node.Recognition.Succeeded": "看到减负确认弹窗",
                 "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [模拟作战室] 减负确认弹窗后推进超时失败，请查看 debug/on_error 截图</font>"
@@ -3435,6 +3384,13 @@
                 "[领領]取[奖獎][励勵]"
             ],
             "post_delay": 650
+        },
+        "模拟作战室-关闭获取小提示": {
+            "expected": [
+                "获取小提示",
+                "吼吼休假[券卷]",
+                "[获獲]取小提示"
+            ]
         },
         "舰团每日委托-未申请委托": {
             "post_delay": 650
@@ -4472,39 +4428,6 @@
                 }
             }
         },
-        "模拟作战室-关闭获取小提示": {
-            "recognition": "OCR",
-            "roi": [
-                500,
-                80,
-                350,
-                150
-            ],
-            "expected": [
-                "[获獲][取取]小提示",
-                "吼吼休假[券卷]"
-            ],
-            "action": "Click",
-            "target": [
-                1036,
-                100,
-                40,
-                36
-            ],
-            "pre_delay": 200,
-            "post_delay": 1000,
-            "max_hit": 6,
-            "next": [
-                "返回主页后强制结束任务",
-                "[JumpBack]点击叉叉",
-                "[JumpBack]点击返回主菜单",
-                "[JumpBack]点击左上角返回",
-                "[JumpBack]点击左上角返回_文字"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [模拟作战室] 吼吼休假券不足（弹出「獲取小提示」）→ 关闭弹窗并返回主菜单</font>"
-            }
-        },
         "材料远征-点击一键减负": {
             "recognition": "OCR",
             "roi": [
@@ -4538,43 +4461,6 @@
                 "Node.Action.Succeeded": "点击「快速精簡 / 一鍵減負」"
             }
         },
-        "每日晶体核心-收工返回": {
-            "recognition": "DirectHit",
-            "next": [
-                "返回主页后强制结束任务",
-                "[JumpBack]点击叉叉",
-                "[JumpBack]点击返回主菜单",
-                "[JumpBack]通用-按键Home返回主菜单",
-                "[JumpBack]点击左上角返回",
-                "[JumpBack]点击左上角返回_文字"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [每日晶体核心] 本次购买完成，收工 → 返回主菜单</font>"
-            }
-        },
-        "每日晶体核心-静默结束": {
-            "recognition": "DirectHit",
-            "focus": {
-                "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [每日晶体核心] 无需操作 → 安静结束</font>"
-            }
-        },
-        "每日晶体核心-滚回顶部": {
-            "recognition": "DirectHit",
-            "action": "Swipe",
-            "begin": [
-                855,
-                260
-            ],
-            "end": [
-                855,
-                660
-            ],
-            "duration": 600,
-            "max_hit": 6,
-            "focus": {
-                "Node.Action.Succeeded": "列表滚回顶部"
-            }
-        },
         "舰团每日委托-奖励选取层-检查是否有家园卷": {
             "focus": {
                 "Node.Recognition.Succeeded": "检测到【家园补给卡】（抽卡池票），保留它、取消其他勾选"
@@ -4585,33 +4471,8 @@
                 "Node.Recognition.Succeeded": "奖励池里没有家园票，改为保存当前勾选"
             }
         },
-        "舰团每日委托-奖励选取层-按名字找家园票": {
-            "recognition": "OCR",
-            "roi": [
-                0,
-                100,
-                1120,
-                620
-            ],
-            "expected": [
-                "家[园園][补補]给卡",
-                "家[园園][补補]給卡",
-                "[家家][园園]票"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "按名字找到了【家园补给卡】"
-            },
-            "next": [
-                "舰团每日委托-奖励选取层-取消选择票卷之外的所有勾勾-第一行",
-                "[JumpBack]舰团每日委托-奖励选取层-取消选中第一层",
-                "舰团每日委托-奖励选取层-点击保存选择"
-            ]
-        },
         "空任务-限次": {
             "recognition": "DirectHit",
-            "max_hit": 5
-        },
-        "点击返回主菜单": {
             "max_hit": 5
         },
         "万象虚境-检查虚境挑战书是否为0": {
@@ -4641,126 +4502,6 @@
                 "跳[过過]"
             ],
             "action": "LongPress",
-            "duration": 350
-        },
-        "模拟作战室-休假券不足": {
-            "recognition": "OCR",
-            "roi": [
-                560,
-                440,
-                210,
-                60
-            ],
-            "expected": [
-                "^\\s*[0Oo]\\s*/\\s*\\d+",
-                "^0/"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [模拟作战室] 休假券为 0，无法减负，正常收工（不是出错）</font>"
-            },
-            "next": [
-                "返回主页后强制结束任务",
-                "[JumpBack]点击返回主菜单",
-                "[JumpBack]点击左上角返回",
-                "[JumpBack]点击叉叉"
-            ]
-        },
-        "每日晶体核心-今日已买过": {
-            "recognition": "OCR",
-            "roi": [
-                240,
-                78,
-                1016,
-                641
-            ],
-            "expected": [
-                "每日限[购購].*[1-9]\\d*/30"
-            ],
-            "next": [
-                "[JumpBack]点击返回主菜单",
-                "[JumpBack]点击左上角返回",
-                "每日晶体核心-静默结束"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [每日晶体核心] 今日已经买过 → 跳过</font>"
-            }
-        },
-        "乐土-提前结算确认": {
-            "recognition": "OCR",
-            "roi": [
-                150,
-                265,
-                1010,
-                70
-            ],
-            "expected": [
-                "提前結算",
-                "提前结算",
-                "[提提]前[结結]算"
-            ],
-            "action": "LongPress",
-            "target": [
-                660,
-                388,
-                232,
-                62
-            ],
-            "post_delay": 1000,
-            "max_hit": 4,
-            "next": [
-                "乐土-挑战结束-关闭"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "点「確定」确认提前结算"
-            },
-            "duration": 350
-        },
-        "乐土-挑战结束-关闭": {
-            "recognition": "OCR",
-            "roi": [
-                380,
-                630,
-                540,
-                70
-            ],
-            "expected": [
-                "點擊空白處關閉",
-                "点击空白处关闭",
-                "[点點][击擊]空白[处處][關关][閉闭]"
-            ],
-            "action": "LongPress",
-            "target": [
-                1160,
-                640,
-                100,
-                60
-            ],
-            "post_delay": 1200,
-            "max_hit": 4,
-            "focus": {
-                "Node.Recognition.Succeeded": "点空白处关闭结算界面"
-            },
-            "duration": 350
-        },
-        "乐土-暂停菜单-放弃战斗": {
-            "recognition": "OCR",
-            "roi": [
-                370,
-                410,
-                260,
-                65
-            ],
-            "expected": [
-                "放棄戰鬥",
-                "放弃战斗",
-                "[放放][棄弃][战戰][鬥斗]"
-            ],
-            "action": "LongPress",
-            "post_delay": 1800,
-            "max_hit": 5,
-            "focus": {
-                "Node.Recognition.Succeeded": "战斗暂停菜单：点「放棄戰鬥」退出"
-            },
             "duration": 350
         },
         "往世乐土-未完成进度检测": {
@@ -4863,72 +4604,6 @@
             "focus": {
                 "Node.Recognition.Succeeded": "开始往世乐土周常"
             }
-        },
-        "乐土-积分倍率-打开下拉": {
-            "recognition": "OCR",
-            "roi": [
-                610,
-                548,
-                240,
-                55
-            ],
-            "expected": [
-                "空無",
-                "空无",
-                "[空空][無无]"
-            ],
-            "action": "LongPress",
-            "post_delay": 1500,
-            "next": [
-                "乐土-积分倍率-选档位",
-                "乐土-积分倍率-下滑"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "打开积分倍率下拉（当前 x1）"
-            },
-            "pre_delay": 800,
-            "duration": 350
-        },
-        "乐土-积分倍率-选档位": {
-            "recognition": "OCR",
-            "roi": [
-                590,
-                235,
-                270,
-                300
-            ],
-            "expected": [
-                "劫燒",
-                "劫烧",
-                "[劫劫][燒烧]"
-            ],
-            "action": "LongPress",
-            "post_delay": 1500,
-            "max_hit": 2,
-            "focus": {
-                "Node.Recognition.Succeeded": "尝试2次仍未推进就会放弃，避免无限点击"
-            },
-            "pre_delay": 800,
-            "duration": 350
-        },
-        "乐土-积分倍率-下滑": {
-            "recognition": "DirectHit",
-            "action": "Swipe",
-            "begin": [
-                720,
-                480
-            ],
-            "end": [
-                720,
-                270
-            ],
-            "duration": 400,
-            "post_delay": 1200,
-            "max_hit": 3,
-            "next": [
-                "乐土-积分倍率-选档位"
-            ],
-            "pre_delay": 600
         },
         "乐土-对话-跳过": {
             "recognition": "OCR",
@@ -5099,21 +4774,6 @@
                 "Node.Action.Succeeded": "点「購買」"
             }
         },
-        "虚境商店-时序通行证-买满了": {
-            "recognition": "OCR",
-            "roi": [
-                200,
-                520,
-                200,
-                100
-            ],
-            "expected": [
-                "2/2",
-                "2 / 2",
-                "1/1"
-            ],
-            "action": "DoNothing"
-        },
         "虚境商店-购票入口": {
             "recognition": "DirectHit",
             "action": "DoNothing",
@@ -5170,104 +4830,6 @@
                 "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [虚境商店] 该档时序通行证已达限购上限 (2/2)</font>"
             },
             "post_delay": 600
-        },
-        "虚境商店-往下找一元": {
-            "recognition": "DirectHit",
-            "action": "Swipe",
-            "begin": [
-                640,
-                690
-            ],
-            "end": [
-                640,
-                360
-            ],
-            "duration": 350,
-            "post_delay": 500,
-            "max_hit": 6,
-            "next": [
-                "虚境商店-点一元90张",
-                "虚境商店-往下找一元"
-            ],
-            "focus": {
-                "Node.Action.Succeeded": "向下滚动商店列表，寻找「時序通行證 x90」（一元那个，位于底部）"
-            }
-        },
-        "虚境商店-点一元90张": {
-            "recognition": "OCR",
-            "roi": [
-                150,
-                120,
-                720,
-                600
-            ],
-            "expected": [
-                "[x×]\\s*90",
-                "[x×]\\s*9\\s*0"
-            ],
-            "action": "Click",
-            "target": [
-                285,
-                650,
-                125,
-                55
-            ],
-            "post_delay": 1000,
-            "max_hit": 3,
-            "next": [
-                "虚境商店-时序通行证-确认购买",
-                "虚境商店-点一元90张",
-                "虚境商店-滚回顶部"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "在列表中看到 x90 的一元票",
-                "Node.Action.Succeeded": "点开一元票的购买弹窗"
-            },
-            "pre_delay": 200
-        },
-        "虚境商店-滚回顶部": {
-            "recognition": "DirectHit",
-            "action": "Swipe",
-            "begin": [
-                640,
-                300
-            ],
-            "end": [
-                640,
-                690
-            ],
-            "duration": 350,
-            "post_delay": 500,
-            "max_hit": 6,
-            "next": [
-                "虚境商店-滚回顶部",
-                "虚境商店-点每周80"
-            ],
-            "focus": {
-                "Node.Action.Succeeded": "向上滚动商店列表，回到顶部（每周80的票在第一张）"
-            }
-        },
-        "虚境商店-点每周80": {
-            "recognition": "DirectHit",
-            "action": "Click",
-            "target": [
-                285,
-                420,
-                125,
-                42
-            ],
-            "post_delay": 1000,
-            "max_hit": 4,
-            "next": [
-                "虚境商店-时序通行证-还能买",
-                "虚境商店-时序通行证-已买满",
-                "虚境商店-点每周80",
-                "虚境商店-购票流程结束"
-            ],
-            "focus": {
-                "Node.Action.Succeeded": "点顶部第一张「時序通行證」的价格按钮，打开每周80的购买弹窗"
-            },
-            "pre_delay": 200
         },
         "虚境商店-购票流程结束": {
             "recognition": "DirectHit",
@@ -5378,29 +4940,6 @@
                 "Node.Action.Succeeded": "翻一页继续找，直到翻遍商店列表"
             }
         },
-        "虚境商店-列表上滑": {
-            "recognition": "DirectHit",
-            "action": "Swipe",
-            "begin": [
-                640,
-                300
-            ],
-            "end": [
-                640,
-                690
-            ],
-            "duration": 350,
-            "post_delay": 500,
-            "max_hit": 6,
-            "next": [
-                "虚境商店-列表上滑",
-                "虚境商店-找一元90张",
-                "虚境商店-找每周80"
-            ],
-            "focus": {
-                "Node.Action.Succeeded": "列表向上翻一页继续找"
-            }
-        },
         "虚境商店-确认子条件-时序通行证": {
             "recognition": "OCR",
             "roi": [
@@ -5474,11 +5013,6 @@
                 60,
                 700,
                 70
-            ],
-            "next": [
-                "往世乐土-未选择任何增益",
-                "往世乐土-已进入三位导航界面",
-                "[JumpBack]往世乐土-点击普通战斗"
             ]
         },
         "往世乐土-繁中入口": {
@@ -5691,91 +5225,6 @@
                 "Node.Recognition.Succeeded": "模板认出土印选择界面"
             }
         },
-        "繁中-打工-确认弹窗": {
-            "recognition": "OCR",
-            "roi": [
-                560,
-                55,
-                150,
-                45
-            ],
-            "expected": [
-                "打工確認",
-                "打工确认",
-                "打工[確确][認认]",
-                ".*打工[確确][認认].*"
-            ],
-            "action": "DoNothing",
-            "post_delay": 800,
-            "next": [
-                "繁中-打工-确认弹窗-点一键打工"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "看到「打工確認」弹窗"
-            }
-        },
-        "繁中-打工-确认弹窗-点一键打工": {
-            "recognition": "DirectHit",
-            "action": "LongPress",
-            "target": [
-                670,
-                600,
-                300,
-                50
-            ],
-            "post_delay": 1000,
-            "max_hit": 6,
-            "next": [],
-            "focus": {
-                "Node.Action.Succeeded": "点弹窗里的「一鍵打工」"
-            },
-            "duration": 300,
-            "pre_delay": 200
-        },
-        "家园打工-已进入打工": {
-            "next": [
-                "繁中-打工-确认弹窗",
-                "家园打工-领奖励-有可领取奖励",
-                "家园打工-领奖励-无可领取奖励",
-                "[JumpBack]家园等级提升",
-                "[JumpBack]家园打工-点击进入打工界面",
-                "[JumpBack]家园打工-确认奖励",
-                "[JumpBack]家园打工-检查是否有奖励点太快误触了"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "已进入打工界面",
-                "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [家园打工] 检查打工奖励或派遣弹窗超时失败，请查看 debug/on_error 截图</font>"
-            }
-        },
-        "繁中-吼姆秘宝-关闭误开弹窗": {
-            "recognition": "OCR",
-            "roi": [
-                660,
-                180,
-                260,
-                60
-            ],
-            "expected": [
-                "即刻獲得",
-                "即刻获得",
-                "即刻[獲获]得"
-            ],
-            "action": "LongPress",
-            "target": [
-                1010,
-                80,
-                70,
-                50
-            ],
-            "post_delay": 1200,
-            "max_hit": 10,
-            "next": [],
-            "focus": {
-                "Node.Recognition.Succeeded": "误开了商品购买弹窗",
-                "Node.Action.Succeeded": "关闭误开的弹窗"
-            },
-            "duration": 350
-        },
         "每周吼姆秘宝-总任务层": {
             "next": [
                 "每周吼姆秘宝-已进入商店",
@@ -5788,83 +5237,8 @@
                 "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每周吼姆秘宝] 进入商店入口超时失败，请查看 debug/on_error 截图</font>"
             }
         },
-        "繁中-吼姆秘宝-卡片已售罄": {
-            "recognition": "OCR",
-            "roi": [
-                1055,
-                360,
-                210,
-                330
-            ],
-            "expected": [
-                "已售罄",
-                "已售完",
-                "售罄",
-                "[已已]售[罄罄]"
-            ],
-            "action": "DoNothing",
-            "post_delay": 500,
-            "next": [
-                "每周吼姆秘宝-无秘宝可领取"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "吼姆秘宝卡片显示已售罄"
-            }
-        },
-        "繁中-吼姆秘宝-卡片可领取": {
-            "recognition": "OCR",
-            "roi": [
-                1055,
-                360,
-                210,
-                330
-            ],
-            "expected": [
-                "吼姆秘寶",
-                "吼姆秘宝",
-                "免費",
-                "免费",
-                "領取",
-                "领取"
-            ],
-            "action": "DoNothing",
-            "post_delay": 500,
-            "next": [
-                "每周吼姆秘宝-有秘宝可领取"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "吼姆秘宝卡片可领取"
-            }
-        },
         "舰团每日委托-防材料不足小节点": {
             "max_hit": 2
-        },
-        "繁中-模拟作战室-弹窗点确定": {
-            "recognition": "OCR",
-            "roi": [
-                560,
-                528,
-                270,
-                84
-            ],
-            "expected": [
-                "確定",
-                "确定",
-                "[確确]定"
-            ],
-            "action": "Click",
-            "pre_delay": 200,
-            "post_delay": 1000,
-            "max_hit": 6,
-            "next": [
-                "繁中-模拟作战室-减负已确认",
-                "繁中-模拟作战室-弹窗点确定",
-                "繁中-模拟作战室-今日无需再减负"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "看到减负确认弹窗的「確定」按钮",
-                "Node.Action.Succeeded": "点「確定」确认减负"
-            }
         },
         "繁中-吼姆秘宝-往下拖": {
             "recognition": "DirectHit",
@@ -5915,29 +5289,6 @@
             ],
             "focus": {
                 "Node.Recognition.Succeeded": "画面里看到「吼姆秘寶」卡片"
-            }
-        },
-        "繁中-吼姆秘宝-网格内有售罄": {
-            "recognition": "OCR",
-            "roi": [
-                250,
-                55,
-                1030,
-                660
-            ],
-            "expected": [
-                "售罄",
-                "售完",
-                "已售",
-                "[售售][罄罄]"
-            ],
-            "action": "DoNothing",
-            "post_delay": 400,
-            "next": [
-                "每周吼姆秘宝-无秘宝可领取"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "画面里看到「已售罄」→ 本周已买"
             }
         },
         "每周吼姆秘宝-无秘宝可领取": {
@@ -6080,62 +5431,6 @@
                 "Node.Action.Succeeded": "拖回列表顶部，再找一次吼姆秘宝"
             }
         },
-        "繁中-模拟作战室-今日无需再减负": {
-            "recognition": "DirectHit",
-            "action": "DoNothing",
-            "post_delay": 300,
-            "next": [
-                "成功进入游戏主菜单",
-                "[JumpBack]点击返回主菜单",
-                "[JumpBack]点击左上角返回",
-                "[JumpBack]点击左上角返回_文字",
-                "[JumpBack]点击叉叉"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [模拟作战室] 今日已减负（点一键减负无弹窗）→ 返回主菜单</font>"
-            }
-        },
-        "繁中-材料远征-数量已满": {
-            "recognition": "OCR",
-            "roi": [
-                900,
-                80,
-                380,
-                80
-            ],
-            "expected": [
-                "數量達到上限",
-                "数量达到上限",
-                "數量已達上限",
-                "数量已达上限"
-            ],
-            "action": "DoNothing",
-            "post_delay": 500,
-            "next": [
-                "成功进入游戏主菜单",
-                "[JumpBack]点击返回主菜单",
-                "[JumpBack]通用-按键Home返回主菜单",
-                "[JumpBack]点击左上角返回",
-                "[JumpBack]点击左上角返回_文字",
-                "[JumpBack]通用-按键ESC返回"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [材料远征] 远征数量已达上限（50/50）→ 无需派远征 → 返回主菜单</font>"
-            }
-        },
-        "材料远征-未远征": {
-            "next": [
-                "材料远征-体力不足处理",
-                "材料远征-减负完成返回",
-                "[JumpBack]相关资源下载-取消",
-                "[JumpBack]材料远征-减负后领取奖励",
-                "[JumpBack]材料远征-点击减负",
-                "[JumpBack]材料远征-点击一键减负"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "材料远征：当前未派遣状态"
-            }
-        },
         "繁中-吼姆-点免费领取": {
             "recognition": "OCR",
             "roi": [
@@ -6154,7 +5449,6 @@
             "max_hit": 6,
             "next": [
                 "繁中-吼姆-已购成功",
-                "繁中-吼姆秘宝-网格内有售罄",
                 "繁中-吼姆-领取确认弹窗",
                 "繁中-吼姆-点免费领取",
                 "繁中-吼姆秘宝-往下拖",
@@ -6186,7 +5480,6 @@
             "next": [
                 "繁中-吼姆-领取确认弹窗",
                 "繁中-吼姆-已购成功",
-                "繁中-吼姆秘宝-网格内有售罄",
                 "繁中-吼姆-点免费领取",
                 "繁中-吼姆-弹窗仍在未关闭",
                 "繁中-吼姆-已领完返回",
@@ -6221,7 +5514,6 @@
             "next": [
                 "繁中-吼姆-弹窗仍在未关闭",
                 "繁中-吼姆-已购成功",
-                "繁中-吼姆秘宝-网格内有售罄",
                 "繁中-吼姆-已领完返回",
                 "繁中-吼姆-领取未确认"
             ],
@@ -6316,7 +5608,10 @@
             ],
             "expected": [
                 "1/1",
-                "1／1"
+                "1／1",
+                "已售罄",
+                "已售完",
+                "售罄"
             ],
             "action": "DoNothing",
             "post_delay": 400,
@@ -6329,29 +5624,7 @@
                 "[JumpBack]通用-按键ESC返回"
             ],
             "focus": {
-                "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [每周吼姆秘宝] 本週限購已变成 1/1 → 领取成功，返回主菜单</font>"
-            }
-        },
-        "繁中-吼姆-关闭弹窗": {
-            "recognition": "DirectHit",
-            "action": "Click",
-            "target": [
-                1020,
-                78,
-                60,
-                46
-            ],
-            "pre_delay": 200,
-            "post_delay": 1000,
-            "max_hit": 6,
-            "next": [
-                "繁中-吼姆-已购成功",
-                "繁中-吼姆秘宝-网格内有售罄",
-                "繁中-吼姆-点免费领取",
-                "繁中-吼姆-领取未确认"
-            ],
-            "focus": {
-                "Node.Action.Succeeded": "关闭领取后的弹窗"
+                "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [每周吼姆秘宝] 确认已限购/售罄 → 领取成功，返回主菜单</font>"
             }
         },
         "繁中-吼姆-回到列表顶部": {
@@ -6377,16 +5650,6 @@
                 "Node.Action.Succeeded": "列表回到顶部，重新确认是不是周期页"
             }
         },
-        "每日40晶体核心-开始任务层": {
-            "recognition": "DirectHit",
-            "action": "DoNothing",
-            "next": [
-                "每日晶体核心-开始任务层"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "任务入口转接（上游任务名与节点名不一致）"
-            }
-        },
         "每日晶体核心-已进入金币商店": {
             "recognition": "OCR",
             "roi": [
@@ -6406,99 +5669,9 @@
             ],
             "action": "DoNothing",
             "post_delay": 300,
-            "next": [
-                "每日晶体核心-已售空",
-                "每日晶体核心-已进入晶体核心购买界面",
-                "[JumpBack]每日晶体核心-点击晶体核心价格",
-                "[JumpBack]每日晶体核心-滑动寻找晶体核心"
-            ],
             "focus": {
                 "Node.Recognition.Succeeded": "确认已在「金幣商店」（看到灵魂结晶等独有商品）",
                 "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每日晶体核心] 查找或进入晶体核心购买窗口超时失败，请查看 debug/on_error 截图</font>"
-            }
-        },
-        "每日晶体核心-数值不为1": {
-            "next": [
-                "每日晶体核心-已售空",
-                "每日晶体核心-点击购买"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "购买数量已设好（非 1）→ 准备点购买",
-                "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [每日晶体核心] 点购买后等待确认超时失败，请查看 debug/on_error 截图</font>"
-            }
-        },
-        "繁中-晶体核心-购买未确认": {
-            "recognition": "DirectHit",
-            "action": "DoNothing",
-            "post_delay": 300,
-            "next": [
-                "返回主页后强制结束任务",
-                "[JumpBack]点击叉叉",
-                "[JumpBack]点击返回主菜单",
-                "[JumpBack]点击左上角返回",
-                "[JumpBack]点击左上角返回_文字"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [每日晶体核心] 购买操作结束（未满30个或已退出弹窗）→ 返回主菜单</font>"
-            }
-        },
-        "繁中-模拟作战室-减负已确认": {
-            "recognition": "OCR",
-            "roi": [
-                1000,
-                555,
-                280,
-                165
-            ],
-            "expected": [
-                "一鍵減負",
-                "一键减负",
-                "已減負",
-                "已减负",
-                "減負",
-                "减负"
-            ],
-            "action": "DoNothing",
-            "post_delay": 500,
-            "next": [
-                "成功进入游戏主菜单",
-                "[JumpBack]点击返回主菜单",
-                "[JumpBack]点击左上角返回",
-                "[JumpBack]点击左上角返回_文字",
-                "[JumpBack]点击叉叉"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [模拟作战室] 减负完成（「一鍵減負」按钮已恢复）</font>"
-            }
-        },
-        "繁中-晶体核心-购买成功提示": {
-            "recognition": "OCR",
-            "roi": [
-                240,
-                260,
-                800,
-                260
-            ],
-            "expected": [
-                "您已購買成功",
-                "您已购买成功",
-                "已購買成功",
-                "購買成功",
-                "购买成功"
-            ],
-            "action": "DoNothing",
-            "post_delay": 400,
-            "next": [
-                "每日晶体核心-已售空",
-                "每日晶体核心-收工返回"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [每日晶体核心] 看到「您已購買成功」提示</font>"
-            }
-        },
-        "一元时序通行证-没货": {
-            "focus": {
-                "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [一元时序通行证] 判定虚境商店「没货」（未购买任何东西）</font>"
             }
         },
         "一元时序通行证-已进入虚境商店": {
@@ -6508,26 +5681,6 @@
             "focus": {
                 "Node.Recognition.Succeeded": "已进入虚境商店 → 进入购票流程",
                 "Node.PipelineNode.Failed": "<font color=\"#E53935\">❌ [一元时序通行证] 虚境商店购票流程超时失败，请查看 debug/on_error 截图</font>"
-            }
-        },
-        "繁中-晶体核心-收工": {
-            "recognition": "DirectHit",
-            "action": "StopTask",
-            "post_delay": 200,
-            "next": [],
-            "focus": {
-                "Node.Recognition.Succeeded": "<font color=\"#2E9B4B\">✅ [每日晶体核心] 晶体核心已买满 → 任务结束</font>"
-            }
-        },
-        "每日晶体核心-已售空": {
-            "next": [
-                "返回主页后强制结束任务",
-                "[JumpBack]点击返回主菜单",
-                "[JumpBack]点击左上角返回",
-                "繁中-晶体核心-收工"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "<font color=\"#2B7DE9\">⏭ [每日晶体核心] 认到「已售罄」→ 今日已买满</font>"
             }
         },
         "商店购买通用-主菜单点击家园": {
@@ -6602,8 +5755,7 @@
         "每日晶体核心-点击最大": {
             "action": "Click",
             "pre_delay": 200,
-            "post_delay": 1000,
-            "max_hit": 4
+            "post_delay": 1000
         },
         "每日晶体核心-金币不足": {
             "recognition": {
@@ -6627,33 +5779,6 @@
                     ],
                     "count": 250
                 }
-            },
-            "next": [
-                "返回主页后强制结束任务",
-                "[JumpBack]点击叉叉",
-                "[JumpBack]点击返回主菜单",
-                "[JumpBack]点击左上角返回",
-                "[JumpBack]点击左上角返回_文字"
-            ]
-        },
-        "每日晶体核心-已进入晶体核心购买界面": {
-            "next": [
-                "每日晶体核心-金币不足",
-                "每日晶体核心-数值不为1",
-                "[JumpBack]每日晶体核心-点击最大",
-                "繁中-晶体核心-数量为1兜底"
-            ]
-        },
-        "繁中-晶体核心-数量为1兜底": {
-            "recognition": "DirectHit",
-            "action": "DoNothing",
-            "max_hit": 1,
-            "next": [
-                "每日晶体核心-点击购买",
-                "繁中-晶体核心-购买未确认"
-            ],
-            "focus": {
-                "Node.Recognition.Succeeded": "当前可买数量为 1，尝试点击购买"
             }
         },
         "繁中-虚境商店-点最大": {
