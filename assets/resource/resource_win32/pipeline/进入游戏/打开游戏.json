@@ -47,5 +47,11 @@
     },
     "渠道服专用广告处理集合": {
         "enabled": false
+    },
+    "通用-按键Home返回主菜单": {
+        "enabled": true
+    },
+    "通用-按键ESC返回": {
+        "enabled": true
     }
 }

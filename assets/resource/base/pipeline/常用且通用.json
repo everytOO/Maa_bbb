@@ -110,6 +110,7 @@
             "通用/点击返回主菜单2.png"
         ],
         "action": "Click",
+        "max_hit": 5,
         "post_delay": 2000
     },
     "点击左上角返回-延迟两秒": {
@@ -124,6 +125,7 @@
             "返回"
         ],
         "action": "Click",
+        "max_hit": 5,
         "post_delay": 2000
     },
     "点击进入家园": {
@@ -283,6 +285,40 @@
         "action": "ClickKey",
         "key": 27,
         "post_delay": 5000
+    },
+    "通用-按键Home返回主菜单": {
+        // 仅桌面端启用（见 resource_win32）：当后台鼠标点击「主菜单」连续未生效时，发送 Home 键 (VK_HOME=36) 兜底返回主菜单
+        "enabled": false,
+        "roi": [
+            0,
+            0,
+            519,
+            245
+        ],
+        "threshold": 0.8,
+        "recognition": "TemplateMatch",
+        "template": [
+            "通用/点击返回主菜单.png",
+            "通用/点击返回主菜单2.png"
+        ],
+        "action": "ClickKey",
+        "key": 36,
+        "max_hit": 3,
+        "post_delay": 1800,
+        "focus": {
+            "Node.Action.Succeeded": "点击「主菜单」未生效，尝试发送 Home 键返回主菜单"
+        }
+    },
+    "通用-按键ESC返回": {
+        // 仅桌面端启用（见 resource_win32）：当鼠标点击返回均未生效时，发送 ESC 键 (VK_ESCAPE=27) 兜底退出当前页面
+        "enabled": false,
+        "action": "ClickKey",
+        "key": 27,
+        "max_hit": 5,
+        "post_delay": 1500,
+        "focus": {
+            "Node.Action.Succeeded": "返回点击未生效，尝试发送 ESC 键退回上一级"
+        }
     },
     "点击主菜单处的出击": {
         "recognition": {

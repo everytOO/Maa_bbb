@@ -16,6 +16,8 @@ from dataclasses import dataclass, field
 import datetime
 import os
 from pathlib import Path
+import subprocess
+import sys
 import threading
 import time
 from typing import Any
@@ -157,6 +159,23 @@ SKIP_NODE_KEYWORDS = (
     "没货",
 )
 
+# 常见可能拦截跨进程模拟点击/键盘输入的安全防护进程（仅做只读进程名提示，绝不做任何绕过操作）
+KNOWN_INPUT_BLOCK_PROCESSES = {
+    "zhudongfangyu.exe": "360主动防御核心（ZhuDongFangYu.exe）",
+    "360tray.exe": "360安全卫士（360tray.exe）",
+    "hipsdaemon.exe": "火绒安全（HipsDaemon.exe）",
+    "qqpcrtp.exe": "腾讯电脑管家（QQPCRTP.exe）",
+}
+
+# 涉及返回舰桥/通用输入失效诊断的节点名称
+_RETURN_FAILURE_NODES = (
+    "启动并进入游戏",
+    "启动并进入游戏-未识别界面等待",
+    "点击返回主菜单",
+    "通用-按键Home返回主菜单",
+    "通用-按键ESC返回",
+)
+
 
 def _classify_succeeded_outcome(hit_nodes: list[str], real_actions: int) -> str:
     """根据任务实际命中的业务节点与真实动作数，给出诚实不粉饰的最终结论。"""
@@ -173,6 +192,60 @@ def _classify_succeeded_outcome(hit_nodes: list[str], real_actions: int) -> str:
     if has_skip and not has_action_done:
         return "⏭ 正常跳过"
     return "✅ 正常完成"
+
+
+def _detect_security_processes() -> list[str]:
+    """仅只读查询当前是否运行已知 HIPS/安全防护进程，用于输入失效时给出直观排错提示。"""
+    if sys.platform != "win32":
+        return []
+    try:
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        out = subprocess.check_output(
+            ["tasklist", "/FO", "CSV", "/NH"],
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=2,
+            creationflags=flags,
+        )
+    except Exception:
+        return []
+
+    running_lower = {
+        line.split(",", 1)[0].strip('"').lower()
+        for line in out.splitlines()
+        if line.strip()
+    }
+    return [
+        label
+        for exe, label in KNOWN_INPUT_BLOCK_PROCESSES.items()
+        if exe in running_lower
+    ]
+
+
+def _build_input_block_hint(state: _TaskRunState) -> str:
+    """当返回舰桥失败或高频动作无效时，生成面向用户的可读排错建议。"""
+    if not (state.watchdog_reason or state.status == "failed"):
+        return ""
+    is_return_stuck = (
+        state.failed_node in _RETURN_FAILURE_NODES
+        or state.last_node in _RETURN_FAILURE_NODES
+        or (state.watchdog_reason == "loop" and state.real_actions >= 10)
+    )
+    if not is_return_stuck:
+        return ""
+
+    sec_procs = _detect_security_processes()
+    if sec_procs:
+        return (
+            f"疑似模拟输入被安全软件拦截（检测到 {'、'.join(sec_procs)} 运行中；"
+            "仅关闭托盘不会停止核心拦截）。请将本程序整个目录加入信任区/白名单，"
+            "并以管理员身份运行；若仍无效请重启游戏后再试。"
+        )
+    return (
+        "多次点击主菜单/返回与按键均未生效，请检查：① 是否以管理员身份运行；"
+        "② 游戏窗口是否卡住或被防护软件拦截；③ 可尝试在控制器切换「桌面端（前台稳定）」。"
+    )
 
 
 # ============================================================================
@@ -206,6 +279,7 @@ class _TaskRunState:
     hard_stop_used: bool = False
     error_shots: list[str] = field(default_factory=list)
     verdict: str = ""
+    diagnostic_hint: str = ""
     # 按底层 ID 去重同一任务内已统计过的节点/动作，彻底杜绝重复计数
     seen_node_start_ids: set[int] = field(default_factory=set)
     seen_node_done_ids: set[int] = field(default_factory=set)
@@ -523,6 +597,8 @@ class TaskMonitorSink(TaskerEventSink):
         else:
             state.verdict = _classify_succeeded_outcome(state.hit_nodes, state.real_actions)
 
+        state.diagnostic_hint = _build_input_block_hint(state)
+
         dur = max(0.0, now - state.start_epoch)
         last_txt = state.last_node or "无命中节点"
         summary_line = (
@@ -539,6 +615,8 @@ class TaskMonitorSink(TaskerEventSink):
                 logger.error(f"  ↳ 看门狗详情: {state.watchdog_detail}")
             if state.error_shots:
                 logger.error(f"  ↳ 错误截图: {', '.join(state.error_shots)}")
+            if state.diagnostic_hint:
+                logger.warning(f"  ↳ 排错建议: {state.diagnostic_hint}")
         elif state.verdict.startswith("⚠"):
             logger.warning(summary_line)
         else:
@@ -984,6 +1062,8 @@ class TaskMonitorSink(TaskerEventSink):
                 lines.append(f"    ↳ 高频重复节点: {loop_txt}")
             if item.error_shots:
                 lines.append(f"    ↳ 错误截图: {', '.join(item.error_shots)}")
+            if item.diagnostic_hint:
+                lines.append(f"    ↳ 排错建议: {item.diagnostic_hint}")
 
         cnt = Counter(item.verdict for item in history)
         lines.extend([
