@@ -14,8 +14,11 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field
 import datetime
+import math
 import os
 from pathlib import Path
+import queue
+import re
 import subprocess
 import sys
 import threading
@@ -64,6 +67,25 @@ NEXT_LIST_STUCK_POLLS = 10
 
 # 前后两个任务间隔超过多少秒后，视为全新一轮执行（清空内存历史并重新生成新报告）
 SESSION_GAP_SECONDS = 120
+
+# 是否在每执行一个有效步骤时，于 debug/step_shots/ 保存一张带顶部信息栏与点击/滑屏标注的高清截图
+ENABLE_STEP_SHOTS = True
+
+# 新一轮运行开始时，是否自动清理上一轮残留的旧截图（debug/step_shots、debug/vision、debug/on_error）
+AUTO_CLEAN_PREV_SCREENSHOTS = True
+
+# 每步标注截图的 JPEG 质量（1~100；95 清晰度高、中文小字锐利且单张仅约 150KB）
+STEP_SHOT_JPEG_QUALITY = 95
+
+# 单轮运行最多保存的步骤截图张数上限，防止超长战斗任务无限刷盘
+STEP_SHOT_MAX_PER_RUN = 800
+
+# 截图顶部信息栏高度（像素，外挂在游戏画面上方，绝不遮挡任何游戏 UI）
+STEP_SHOT_BANNER_HEIGHT = 86
+
+# 自动清理旧截图时仅允许触碰 debug/ 下的以下三个子目录与常见图片格式
+_SCREENSHOT_CLEAN_SUBDIRS = ("step_shots", "vision", "on_error")
+_SCREENSHOT_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
 
 # 任务入口名包含以下关键字时，自动套用长任务阈值
 LONG_TASK_KEYWORDS = (
@@ -421,6 +443,478 @@ def _extract_action_id(detail: Any) -> int:
     return 0
 
 
+# ============================================================================
+# 每步清晰标注截图引擎（非阻塞后台写盘 + 顶部 Information 栏 + 识别框/点击准星）
+# ============================================================================
+
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+_UNSAFE_FILENAME_RE = re.compile(r'[\\/:*?"<>|\r\n\t]+')
+_FONT_CACHE: dict[int, Any] = {}
+
+
+def _strip_html(text: Any) -> str:
+    """去掉 focus 文本中的 HTML 标签（如 <font color=...>），保留纯可读文字。"""
+    if not text:
+        return ""
+    return _HTML_TAG_RE.sub("", str(text)).strip()
+
+
+def _extract_focus_text(detail: Any, event_key: str) -> str:
+    """从回调 detail.focus（兼容 dict 或 str）中提取对应事件在 Information 面板显示的文字。"""
+    if detail is None:
+        return ""
+    for container in (detail, _get_field(detail, "raw_detail")):
+        if container is None:
+            continue
+        focus = _get_field(container, "focus")
+        if not focus:
+            continue
+        if isinstance(focus, str):
+            return _strip_html(focus)
+        if isinstance(focus, dict):
+            val = focus.get(event_key)
+            if val:
+                return _strip_html(val)
+    return ""
+
+
+def _extract_step_details(detail: Any, parent_name: str) -> dict[str, Any]:
+    """从 Node.PipelineNode 回调载荷中统一抽取步骤节点名、识别框、OCR文字、动作类型与坐标。"""
+    raw = _get_field(detail, "raw_detail")
+    raw_dict = raw if isinstance(raw, dict) else {}
+
+    nd = _get_field(detail, "node_details") or raw_dict.get("node_details")
+    rd = _get_field(detail, "reco_details") or raw_dict.get("reco_details")
+    ad = _get_field(detail, "action_details") or raw_dict.get("action_details")
+
+    step_name = (
+        _get_field(nd, "name")
+        or _get_field(ad, "name")
+        or _get_field(rd, "name")
+        or parent_name
+        or ""
+    )
+    reco_id = _extract_int_id(nd, "reco_id") or _extract_int_id(rd, "reco_id") or _extract_int_id(detail, "reco_id")
+    action_id = _extract_int_id(nd, "action_id") or _extract_int_id(ad, "action_id") or _extract_action_id(detail)
+
+    # 识别信息（算法 / 识别框 / 最佳命中文字与置信度）
+    reco_algo = str(_get_field(rd, "algorithm", "") or "")
+    reco_box = _get_field(rd, "box")
+    if isinstance(reco_box, (list, tuple)) and len(reco_box) == 4:
+        reco_box = [int(round(float(x))) for x in reco_box]
+    else:
+        reco_box = None
+
+    reco_text = ""
+    reco_score = None
+    rd_inner = _get_field(rd, "detail")
+    best = _get_field(rd_inner, "best") if rd_inner is not None else None
+    if best is not None:
+        t = _get_field(best, "text")
+        if t:
+            reco_text = str(t)
+        sc = _get_field(best, "score")
+        if isinstance(sc, (int, float)):
+            reco_score = float(sc)
+
+    # 动作信息（动作类型 / 点击点 / 滑屏起终点 / 持续时间 / 按键码）
+    action_type = str(_get_field(ad, "action") or _extract_action_type(detail) or "DoNothing")
+    ad_inner = _get_field(ad, "detail")
+    click_point = None
+    swipe_begin = None
+    swipe_end = None
+    action_duration = None
+    action_key = None
+
+    if ad_inner is not None:
+        pt = _get_field(ad_inner, "point")
+        if isinstance(pt, (list, tuple)) and len(pt) >= 2:
+            click_point = (int(round(float(pt[0]))), int(round(float(pt[1]))))
+        bg = _get_field(ad_inner, "begin")
+        if isinstance(bg, (list, tuple)) and len(bg) >= 2:
+            swipe_begin = (int(round(float(bg[0]))), int(round(float(bg[1]))))
+        ed = _get_field(ad_inner, "end")
+        if isinstance(ed, (list, tuple)) and ed:
+            # MaaFramework v5 Swipe 的 end 可能是 [[x, y]] 或 [x, y]
+            last_pt = ed[-1] if isinstance(ed[-1], (list, tuple)) else ed
+            if isinstance(last_pt, (list, tuple)) and len(last_pt) >= 2:
+                swipe_end = (int(round(float(last_pt[0]))), int(round(float(last_pt[1]))))
+        dur = _get_field(ad_inner, "duration")
+        if isinstance(dur, (list, tuple)) and dur:
+            action_duration = int(round(float(dur[0])))
+        elif isinstance(dur, (int, float)):
+            action_duration = int(round(float(dur)))
+        key = _get_field(ad_inner, "key")
+        if key is not None:
+            action_key = key
+
+    return {
+        "step_name": str(step_name),
+        "parent_name": str(parent_name or ""),
+        "reco_id": reco_id,
+        "action_id": action_id,
+        "reco_algo": reco_algo,
+        "reco_box": reco_box,
+        "reco_text": reco_text,
+        "reco_score": reco_score,
+        "action_type": action_type,
+        "click_point": click_point,
+        "swipe_begin": swipe_begin,
+        "swipe_end": swipe_end,
+        "action_duration": action_duration,
+        "action_key": action_key,
+    }
+
+
+def _safe_filename_part(text: str, max_len: int = 28) -> str:
+    """将任务名/节点名清理为 Windows 安全短文件名片段。"""
+    cleaned = _UNSAFE_FILENAME_RE.sub("_", (text or "").strip()).strip("._ ")
+    if len(cleaned) > max_len:
+        cleaned = cleaned[:max_len].rstrip("._ ")
+    return cleaned or "step"
+
+
+def _load_cn_font(size: int, bold: bool = False):
+    """按优先级加载 Windows 清晰中文字体（微软雅黑/黑体），不可用时优雅退回默认字体。"""
+    cache_key = size * 2 + (1 if bold else 0)
+    if cache_key in _FONT_CACHE:
+        return _FONT_CACHE[cache_key]
+    from PIL import ImageFont
+
+    win_fonts = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+    candidates = (
+        ["msyhbd.ttc", "msyh.ttc", "simhei.ttf", "simsun.ttc"]
+        if bold
+        else ["msyh.ttc", "simhei.ttf", "simsun.ttc", "msyhbd.ttc"]
+    )
+    font = None
+    for fname in candidates:
+        fp = win_fonts / fname
+        if fp.is_file():
+            try:
+                font = ImageFont.truetype(str(fp), size=size)
+                break
+            except Exception:
+                continue
+    if font is None:
+        font = ImageFont.load_default()
+    _FONT_CACHE[cache_key] = font
+    return font
+
+
+_BANNER_EMOJI_MAP = (
+    ("✅", "[完成]"),
+    ("❌", "[失败]"),
+    ("⚠️", "[注意]"),
+    ("⚠", "[注意]"),
+    ("⏭️", "[跳过]"),
+    ("⏭", "[跳过]"),
+    ("🔁", "[循环]"),
+    ("⏱️", "[超时]"),
+    ("⏱", "[超时]"),
+    ("⏳", "[等待]"),
+)
+
+
+def _sanitize_banner_text(text: str) -> str:
+    """将中文字体无法渲染的彩色 Emoji 转为清晰可读的中文状态标记，杜绝出现方框 □。"""
+    out = text or ""
+    for src, dst in _BANNER_EMOJI_MAP:
+        if src in out:
+            out = out.replace(src, dst)
+    return out
+
+
+def _truncate_text(text: str, max_chars: int) -> str:
+    """超长文本截断加省略号，防止超出标题栏宽度。"""
+    if len(text) <= max_chars:
+        return text
+    return text[: max_chars - 1] + "…"
+
+
+def _format_action_summary(meta: dict[str, Any]) -> str:
+    """把动作类型与精确坐标格式化为人类一眼看懂的短句。"""
+    act = meta.get("action_type") or "DoNothing"
+    pt = meta.get("click_point")
+    dur = meta.get("action_duration")
+    if act in ("Click", "LongPress"):
+        parts = [act]
+        if dur:
+            parts.append(f"{dur}ms")
+        if pt:
+            parts.append(f"({pt[0]}, {pt[1]})")
+        return " ".join(parts)
+    if act == "Swipe":
+        bg, ed = meta.get("swipe_begin"), meta.get("swipe_end")
+        dur_txt = f" {dur}ms" if dur else ""
+        if bg and ed:
+            return f"Swipe ({bg[0]},{bg[1]})→({ed[0]},{ed[1]}){dur_txt}"
+        return f"Swipe{dur_txt}"
+    if act == "ClickKey" and meta.get("action_key") is not None:
+        return f"ClickKey({meta['action_key']})"
+    return act
+
+
+def _format_reco_summary(meta: dict[str, Any]) -> str:
+    """把识别算法、命中文字、置信度与框坐标格式化为单行摘要。"""
+    algo = meta.get("reco_algo") or "DirectHit"
+    txt = meta.get("reco_text") or ""
+    sc = meta.get("reco_score")
+    box = meta.get("reco_box")
+    parts = [algo]
+    if txt:
+        parts.append(f"「{_truncate_text(txt, 20)}」")
+    if isinstance(sc, float):
+        parts.append(f"score={sc:.3f}")
+    if box and any(box):
+        parts.append(f"box={box}")
+    return " ".join(parts)
+
+
+def _render_step_shot(frame_bgr: Any, meta: dict[str, Any], out_path: Path) -> bool:
+    """将单步游戏帧与顶部信息栏、识别绿框、点击红准星/滑屏橘箭头合成为清晰 JPEG。
+
+    设计原则：
+      - 顶部信息栏外挂在游戏画面上方（画布高度 = 游戏高度 + STEP_SHOT_BANNER_HEIGHT），
+        绝不遮挡任何游戏 UI 文字或按钮；
+      - 统一以短边 720 规范尺寸（16:9 下为 1280x720）保存，与 MaaFramework 坐标系 1:1 严格对齐，
+        画面清晰、文字锐利、体积小巧（约 150KB/张）。
+    """
+    from PIL import Image, ImageDraw
+
+    if frame_bgr is None or not hasattr(frame_bgr, "shape") or len(frame_bgr.shape) < 3:
+        return False
+
+    # OpenCV / MaaFramework cached_image 为 BGR，转为 RGB 交给 Pillow
+    rgb = frame_bgr[:, :, ::-1]
+    base_img = Image.fromarray(rgb)
+    orig_w, orig_h = base_img.size
+    if orig_w <= 0 or orig_h <= 0:
+        return False
+
+    # 规范到短边 720（16:9 即 1280x720），与 MaaFramework 的 720p 标准坐标严格对齐
+    if min(orig_w, orig_h) != 720:
+        scale_resize = 720.0 / float(min(orig_w, orig_h))
+        out_w = max(1, int(round(orig_w * scale_resize)))
+        out_h = max(1, int(round(orig_h * scale_resize)))
+        resampling = getattr(Image, "Resampling", Image).LANCZOS
+        base_img = base_img.resize((out_w, out_h), resampling)
+    else:
+        out_w, out_h = orig_w, orig_h
+
+    banner_h = STEP_SHOT_BANNER_HEIGHT
+    canvas = Image.new("RGB", (out_w, out_h + banner_h), (24, 28, 36))
+    canvas.paste(base_img, (0, banner_h))
+    draw = ImageDraw.Draw(canvas)
+
+    info_text = meta.get("info_text") or ""
+    failed = bool(meta.get("failed"))
+    # 按步骤语义选择左侧色条与 Information 文字颜色
+    if failed or "❌" in info_text:
+        accent_color = (239, 83, 80)      # 红色：失败/报错
+        info_color = (255, 138, 128)
+    elif "⚠" in info_text:
+        accent_color = (255, 167, 38)     # 琥珀色：警告/缺资源/未确认
+        info_color = (255, 213, 79)
+    elif "⏭" in info_text:
+        accent_color = (66, 165, 245)     # 天蓝色：正常跳过
+        info_color = (144, 202, 249)
+    elif "✅" in info_text:
+        accent_color = (76, 175, 80)      # 翠绿色：确认完成
+        info_color = (165, 214, 167)
+    else:
+        accent_color = (38, 198, 218)     # 青色：常规推进动作
+        info_color = (255, 224, 130)
+
+    # 顶部信息栏背景、左侧状态色条与底部分割线
+    draw.rectangle([0, 0, 8, banner_h - 1], fill=accent_color)
+    draw.line([(0, banner_h - 1), (out_w, banner_h - 1)], fill=accent_color, width=2)
+
+    font_title = _load_cn_font(18, bold=True)
+    font_info = _load_cn_font(16, bold=False)
+    font_sub = _load_cn_font(15, bold=False)
+
+    seq = int(meta.get("seq", 0))
+    clock_str = meta.get("clock_str") or ""
+    task_entry = meta.get("task_entry") or ""
+    step_name = meta.get("step_name") or ""
+    status_tag = "失败" if failed else "执行"
+
+    line1 = _truncate_text(
+        _sanitize_banner_text(
+            f"[#{seq:03d} | {clock_str} | {status_tag}] 任务: {task_entry}   |   节点: {step_name}"
+        ),
+        86,
+    )
+    line2_body = _sanitize_banner_text(info_text) if info_text else "（此节点无 Information 提示）"
+    line2 = _truncate_text(f"Information: {line2_body}", 88)
+    line3 = _truncate_text(
+        _sanitize_banner_text(
+            f"动作: {_format_action_summary(meta)}   |   识别: {_format_reco_summary(meta)}"
+        ),
+        92,
+    )
+
+    draw.text((18, 6), line1, fill=(255, 255, 255), font=font_title)
+    draw.text(
+        (18, 33),
+        line2,
+        fill=info_color if info_text else (158, 167, 179),
+        font=font_info,
+    )
+    draw.text((18, 59), line3, fill=(178, 235, 242), font=font_sub)
+
+    # 1) 绘制绿色识别框（跳过全屏框 [0,0,1280,720] 以免干扰视线）
+    reco_box = meta.get("reco_box")
+    if reco_box and len(reco_box) == 4:
+        bx, by, bw, bh = reco_box
+        is_fullscreen = bx <= 2 and by <= 2 and bw >= out_w - 4 and bh >= out_h - 4
+        if bw > 0 and bh > 0 and not is_fullscreen:
+            x1, y1 = max(0, bx), max(0, by) + banner_h
+            x2, y2 = min(out_w - 1, bx + bw), min(out_h - 1, by + bh) + banner_h
+            # 外黑内绿双线，白底黑底都能看清
+            draw.rectangle([x1 - 1, y1 - 1, x2 + 1, y2 + 1], outline=(0, 0, 0), width=5)
+            draw.rectangle([x1, y1, x2, y2], outline=(0, 230, 118), width=3)
+            tag_parts = [meta.get("reco_algo") or "Reco"]
+            if meta.get("reco_text"):
+                tag_parts.append(_truncate_text(meta["reco_text"], 14))
+            elif isinstance(meta.get("reco_score"), float):
+                tag_parts.append(f"{meta['reco_score']:.2f}")
+            tag_txt = " ".join(tag_parts)
+            # 贴顶按钮（y1 空间不足）时把识别标签放在框下方，避免与点击坐标标签重叠
+            tag_y = (y1 - 22) if (y1 - 22 >= banner_h + 2) else min(out_h + banner_h - 22, y2 + 4)
+            tb = draw.textbbox((x1, tag_y), tag_txt, font=font_sub)
+            draw.rectangle([tb[0] - 3, tb[1] - 1, tb[2] + 4, tb[3] + 2], fill=(0, 130, 64))
+            draw.text((x1, tag_y), tag_txt, fill=(255, 255, 255), font=font_sub)
+
+    # 2) 绘制红色点击准星（Click / LongPress）
+    pt = meta.get("click_point")
+    if pt:
+        px = max(0, min(out_w - 1, pt[0]))
+        py = max(0, min(out_h - 1, pt[1])) + banner_h
+        r_outer, arm = 14, 22
+        # 白底描边 + 鲜红准星，保证在任意亮暗画面都极度醒目
+        draw.ellipse([px - r_outer - 1, py - r_outer - 1, px + r_outer + 1, py + r_outer + 1], outline=(255, 255, 255), width=5)
+        draw.ellipse([px - r_outer, py - r_outer, px + r_outer, py + r_outer], outline=(255, 23, 68), width=3)
+        draw.line([(px - arm, py), (px + arm, py)], fill=(255, 255, 255), width=4)
+        draw.line([(px, py - arm), (px, py + arm)], fill=(255, 255, 255), width=4)
+        draw.line([(px - arm, py), (px + arm, py)], fill=(255, 23, 68), width=2)
+        draw.line([(px, py - arm), (px, py + arm)], fill=(255, 23, 68), width=2)
+        draw.ellipse([px - 4, py - 4, px + 4, py + 4], fill=(255, 23, 68), outline=(255, 255, 255), width=1)
+
+        act_label = f"{meta.get('action_type', 'Click')} ({pt[0]},{pt[1]})"
+        lx = min(out_w - 180, px + 18) if px < out_w - 200 else max(6, px - 185)
+        ly = max(banner_h + 4, min(out_h + banner_h - 24, py - 10))
+        tb = draw.textbbox((lx, ly), act_label, font=font_sub)
+        draw.rectangle([tb[0] - 4, tb[1] - 2, tb[2] + 4, tb[3] + 2], fill=(213, 0, 45))
+        draw.text((lx, ly), act_label, fill=(255, 255, 255), font=font_sub)
+
+    # 3) 绘制橘色滑屏箭头（Swipe）
+    bg, ed = meta.get("swipe_begin"), meta.get("swipe_end")
+    if bg and ed:
+        x1, y1 = max(0, min(out_w - 1, bg[0])), max(0, min(out_h - 1, bg[1])) + banner_h
+        x2, y2 = max(0, min(out_w - 1, ed[0])), max(0, min(out_h - 1, ed[1])) + banner_h
+        draw.line([(x1, y1), (x2, y2)], fill=(255, 255, 255), width=7)
+        draw.line([(x1, y1), (x2, y2)], fill=(255, 145, 0), width=4)
+        draw.ellipse([x1 - 7, y1 - 7, x1 + 7, y1 + 7], fill=(255, 145, 0), outline=(255, 255, 255), width=2)
+        # 箭头三角形
+        angle = math.atan2(y2 - y1, x2 - x1)
+        head_len = 16
+        p_left = (x2 - head_len * math.cos(angle - 0.45), y2 - head_len * math.sin(angle - 0.45))
+        p_right = (x2 - head_len * math.cos(angle + 0.45), y2 - head_len * math.sin(angle + 0.45))
+        draw.polygon([(x2, y2), p_left, p_right], fill=(255, 145, 0), outline=(255, 255, 255))
+        sw_label = _format_action_summary(meta)
+        lx = max(8, min(out_w - 240, (x1 + x2) // 2 + 12))
+        ly = max(banner_h + 6, min(out_h + banner_h - 26, (y1 + y2) // 2 - 10))
+        tb = draw.textbbox((lx, ly), sw_label, font=font_sub)
+        draw.rectangle([tb[0] - 4, tb[1] - 2, tb[2] + 4, tb[3] + 2], fill=(230, 81, 0))
+        draw.text((lx, ly), sw_label, fill=(255, 255, 255), font=font_sub)
+
+    # 4) 失败画面四周加醒目红框
+    if failed:
+        draw.rectangle([2, banner_h + 2, out_w - 3, out_h + banner_h - 3], outline=(239, 83, 80), width=5)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(str(out_path), format="JPEG", quality=STEP_SHOT_JPEG_QUALITY, subsampling=0)
+    return True
+
+
+class _StepShotWriter:
+    """后台单线程图片渲染与落盘队列，确保每步截图零阻塞主流程点击。"""
+
+    def __init__(self, app_root: Path):
+        self._app_root = app_root
+        self._queue: queue.Queue = queue.Queue(maxsize=64)
+        self._thread: threading.Thread | None = None
+        self._lock = threading.Lock()
+        self._inflight = 0
+        self._pil_warned = False
+
+    def _ensure_started(self):
+        with self._lock:
+            if self._thread is not None and self._thread.is_alive():
+                return
+            t = threading.Thread(target=self._worker_loop, name="TaskMonitorStepShot", daemon=True)
+            t.start()
+            self._thread = t
+
+    def enqueue(self, frame_bgr: Any, meta: dict[str, Any]):
+        """异步投递一帧待渲染截图；队列满时安全丢弃绝不阻塞主流程。"""
+        self._ensure_started()
+        with self._lock:
+            self._inflight += 1
+        try:
+            self._queue.put_nowait((frame_bgr, meta))
+        except queue.Full:
+            with self._lock:
+                self._inflight = max(0, self._inflight - 1)
+
+    def flush(self, timeout: float = 1.5):
+        """等待当前队列及正在写盘的截图全部落盘完成（新一轮开跑清目录前调用，防竞态）。"""
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            with self._lock:
+                busy = self._inflight > 0
+            if not busy and self._queue.empty():
+                return
+            time.sleep(0.02)
+
+    def _worker_loop(self):
+        while True:
+            item = self._queue.get()
+            try:
+                frame_bgr, meta = item
+                shot_dir = self._app_root / "debug" / "step_shots"
+                seq = int(meta.get("seq", 0))
+                hms_compact = (meta.get("clock_str") or "000000").replace(":", "")
+                task_part = _safe_filename_part(meta.get("task_entry", ""), max_len=18)
+                node_part = _safe_filename_part(meta.get("step_name", ""), max_len=32)
+                suffix = "_FAILED" if meta.get("failed") else ""
+                fname = f"{seq:03d}_{hms_compact}_{task_part}_{node_part}{suffix}.jpg"
+                out_path = shot_dir / fname
+
+                ok = _render_step_shot(frame_bgr, meta, out_path)
+                if ok:
+                    idx_line = (
+                        f"#{seq:03d} | {meta.get('clock_str', '')} | {'FAIL' if meta.get('failed') else 'OK  '} | "
+                        f"{fname} | 动作={_format_action_summary(meta)} | "
+                        f"识别={_format_reco_summary(meta)} | "
+                        f"Info={meta.get('info_text') or '(无)'}\n"
+                    )
+                    with open(shot_dir / "index.txt", "a", encoding="utf-8") as f:
+                        f.write(idx_line)
+            except ImportError:
+                if not self._pil_warned:
+                    self._pil_warned = True
+                    logger.debug("当前环境缺少 Pillow (PIL)，跳过每步标注截图生成")
+            except Exception as exc:
+                logger.debug(f"保存每步标注截图失败（已忽略，不影响任务）: {exc}")
+            finally:
+                with self._lock:
+                    self._inflight = max(0, self._inflight - 1)
+                self._queue.task_done()
+
+
 def _create_context_sink(monitor: "TaskMonitorSink"):
     """防御性地构建节点级 ContextEventSink。
 
@@ -435,6 +929,12 @@ def _create_context_sink(monitor: "TaskMonitorSink"):
     except ImportError:
         logger.debug("当前 MaaFramework 绑定未提供 ContextEventSink，将退回仅使用 Tasker 级监控")
         return None
+
+    def on_node_recognition(self, context, noti_type, detail):
+        try:
+            monitor._on_node_recognition(context, noti_type, detail)
+        except Exception as exc:
+            logger.debug(f"节点识别回调异常已隔离: {exc}")
 
     def on_node_pipeline_node(self, context, noti_type, detail):
         try:
@@ -458,6 +958,7 @@ def _create_context_sink(monitor: "TaskMonitorSink"):
         "_WatchdogAdapter",
         (ContextEventSink,),
         {
+            "on_node_recognition": on_node_recognition,
             "on_node_pipeline_node": on_node_pipeline_node,
             "on_node_action": on_node_action,
             "on_node_next_list": on_node_next_list,
@@ -487,13 +988,19 @@ class TaskMonitorSink(TaskerEventSink):
         self._active_tasker: Tasker | None = None
         self._session_start_str: str = ""
         self._last_end_epoch: float = 0.0
+        self._last_task_id: int = 0
         self._claimed_shots: set[str] = set()
+        # 缓存最近命中的 Recognition / Action Information 提示语，供每步截图顶部栏精准还原
+        self._reco_focus_cache: dict[int, str] = {}
+        self._action_focus_cache: dict[int, str] = {}
+        self._step_seq: int = 0
         # __file__ 位于 <app_root>/agent/custom/sink/task_monitor.py，上溯 3 层即运行根目录
         self._app_root = (
             Path(app_root)
             if app_root is not None
             else Path(__file__).resolve().parents[3]
         )
+        self._shot_writer = _StepShotWriter(self._app_root)
 
     # ------------------------------------------------------------------
     # Tasker 任务级事件入口（严禁在回调内再发起 post_task / run_task 以防重入死锁）
@@ -532,17 +1039,31 @@ class TaskMonitorSink(TaskerEventSink):
             self._attached_taskers.add(handle_key)
             self._attach_context_sink(tasker, handle_key)
 
+        is_new_session = False
         with self._lock:
             self._cancel_timer_locked()
             self._active_tasker = tasker
 
-            # 如果距离上个任务结束已超过会话间隔，说明玩家开启了新一轮日常，清空旧报告历史
-            if self._last_end_epoch > 0 and (now - self._last_end_epoch) > SESSION_GAP_SECONDS:
+            # 以下任一条件满足即视为全新一轮运行：
+            #   1) 进程刚启动后的首个任务；
+            #   2) 距上一个任务结束已超过会话间隔；
+            #   3) task_id 回绕/小于等于上一任务（MFW 重建 Tasker 再次点「开始运行」）。
+            if (
+                not self._session_start_str
+                or (self._last_end_epoch > 0 and (now - self._last_end_epoch) > SESSION_GAP_SECONDS)
+                or (self._last_task_id > 0 and task_id > 0 and task_id <= self._last_task_id)
+            ):
+                is_new_session = True
                 self._history.clear()
                 self._claimed_shots.clear()
+                self._reco_focus_cache.clear()
+                self._action_focus_cache.clear()
+                self._step_seq = 0
                 self._session_start_str = _format_datetime(now)
-            elif not self._session_start_str:
-                self._session_start_str = _format_datetime(now)
+                self._last_task_id = task_id
+            else:
+                if task_id > self._last_task_id:
+                    self._last_task_id = task_id
 
             self._current = _TaskRunState(
                 task_id=task_id,
@@ -560,6 +1081,10 @@ class TaskMonitorSink(TaskerEventSink):
             timer.daemon = True
             timer.start()
             self._timer = timer
+
+        # 新一轮开始时自动清理上一轮旧截图，确保只留最新这一轮且不占硬盘
+        if is_new_session and AUTO_CLEAN_PREV_SCREENSHOTS:
+            self._cleanup_previous_run_screenshots(now)
 
         kind_tag = "长任务" if is_long else "常规"
         logger.info(f"[任务开始] {entry} (task_id={task_id}, 模式={kind_tag}, 看门狗={timeout_sec}s)")
@@ -693,6 +1218,144 @@ class TaskMonitorSink(TaskerEventSink):
             logger.warning(f"注入单任务软止损节点失败（节点={node_name}）: {exc}")
             return False
 
+    def _cleanup_previous_run_screenshots(self, now_epoch: float) -> dict[str, int]:
+        """新一轮运行开始前，自动清空上一轮的旧截图目录（只删图片与索引，绝不动日志）。"""
+        self._shot_writer.flush(timeout=1.5)
+        debug_dir = self._app_root / "debug"
+        counts: dict[str, int] = {sub: 0 for sub in _SCREENSHOT_CLEAN_SUBDIRS}
+        if not debug_dir.is_dir():
+            return counts
+
+        # 仅清理早于本轮启动前 2 秒的旧图，避免误删刚刚生成的首帧
+        cutoff = now_epoch - 2.0
+        for sub in _SCREENSHOT_CLEAN_SUBDIRS:
+            folder = debug_dir / sub
+            if not folder.is_dir():
+                continue
+            try:
+                for p in folder.iterdir():
+                    if not p.is_file():
+                        continue
+                    is_img = p.suffix.lower() in _SCREENSHOT_EXTS
+                    is_index = sub == "step_shots" and p.name == "index.txt"
+                    if not (is_img or is_index):
+                        continue
+                    try:
+                        # step_shots 由本监控器独占且仅在新一轮首个任务启动前清理，无需等待 2 秒；
+                        # vision / on_error 由框架底层写入，保留 2 秒安全保护窗防止误删本轮首帧。
+                        should_delete = (
+                            sub == "step_shots"
+                            or is_index
+                            or p.stat().st_mtime < cutoff
+                        )
+                        if should_delete:
+                            p.unlink()
+                            if is_img:
+                                counts[sub] += 1
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+
+        total = sum(counts.values())
+        if total > 0:
+            logger.info(
+                f"[清理旧截图] 新一轮开始，已删除上一轮截图 {total} 张 "
+                f"(step_shots={counts['step_shots']}, vision={counts['vision']}, on_error={counts['on_error']})"
+            )
+        return counts
+
+    def _on_node_recognition(self, context: Any, noti_type: NotificationType, detail: Any):
+        """缓存识别成功时在 Information 面板输出的 focus 文案，供每步截图完整展示。"""
+        if noti_type != NotificationType.Succeeded or not ENABLE_STEP_SHOTS:
+            return
+        reco_id = _extract_int_id(detail, "reco_id")
+        if reco_id <= 0:
+            return
+        txt = _extract_focus_text(detail, "Node.Recognition.Succeeded")
+        if not txt:
+            return
+        with self._lock:
+            self._reco_focus_cache[reco_id] = txt
+            if len(self._reco_focus_cache) > 200:
+                oldest = next(iter(self._reco_focus_cache))
+                self._reco_focus_cache.pop(oldest, None)
+
+    def _capture_step_shot(
+        self,
+        context: Any,
+        detail: Any,
+        parent_name: str,
+        task_entry: str,
+        failed: bool,
+    ):
+        """在节点完成/失败时抓取当前缓存画面并投递后台渲染，记录清晰的每步截图。"""
+        if not ENABLE_STEP_SHOTS:
+            return
+        info = _extract_step_details(detail, parent_name)
+        step_name = info["step_name"]
+        if not step_name or step_name in IGNORED_ENTRIES:
+            return
+
+        # 组装该步骤在 MFW Information 面板实际显示的提示文字
+        info_parts: list[str] = []
+        with self._lock:
+            r_txt = self._reco_focus_cache.get(info["reco_id"], "") if info["reco_id"] > 0 else ""
+            a_txt = self._action_focus_cache.get(info["action_id"], "") if info["action_id"] > 0 else ""
+        if failed:
+            f_txt = _extract_focus_text(detail, "Node.PipelineNode.Failed")
+            if f_txt:
+                info_parts.append(f_txt)
+            else:
+                info_parts.append("节点超时或推进失败（未能在当前画面匹配到下一步）")
+        else:
+            if r_txt:
+                info_parts.append(r_txt)
+            if a_txt and a_txt not in info_parts:
+                info_parts.append(a_txt)
+            # 仅当当前就是节点本身（非 JumpBack 子节点）且缓存未命中时，回退读取 detail.focus
+            if not info_parts and step_name == parent_name:
+                for ev_key in ("Node.Recognition.Succeeded", "Node.Action.Succeeded"):
+                    t = _extract_focus_text(detail, ev_key)
+                    if t and t not in info_parts:
+                        info_parts.append(t)
+        info_text = "  |  ".join(info_parts)
+
+        # 过滤纯空壳跳板节点（DirectHit + DoNothing + 无 Information 提示），避免重复无意义帧
+        is_empty_wrapper = (
+            not failed
+            and not info_text
+            and info["action_type"] in ("", "DoNothing")
+            and info["reco_algo"] in ("", "DirectHit")
+        )
+        if is_empty_wrapper:
+            return
+
+        tasker = getattr(context, "tasker", None) or self._active_tasker
+        controller = getattr(tasker, "controller", None) if tasker is not None else None
+        if controller is None:
+            return
+        try:
+            cached = controller.cached_image
+            if cached is None:
+                return
+            frame_copy = cached.copy()
+        except Exception:
+            return
+
+        with self._lock:
+            if self._step_seq >= STEP_SHOT_MAX_PER_RUN:
+                return
+            self._step_seq += 1
+            seq = self._step_seq
+
+        info["seq"] = seq
+        info["clock_str"] = _format_clock(time.time())
+        info["task_entry"] = task_entry
+        info["info_text"] = info_text
+        info["failed"] = failed
+        self._shot_writer.enqueue(frame_copy, info)
+
     def _on_node_pipeline(self, context: Any, noti_type: NotificationType, detail: Any):
         """统计单任务内节点重复次数，识别死循环并实时触发止损。"""
         name = _extract_node_name(detail)
@@ -706,11 +1369,14 @@ class TaskMonitorSink(TaskerEventSink):
         hard_fallback_msg = ""
         fallback_post_stop = False
         node_id = _extract_int_id(detail, "node_id")
+        should_capture_shot = False
+        shot_task_entry = ""
 
         with self._lock:
             state = self._current
             if state is None or state.status != "running":
                 return
+            shot_task_entry = state.entry
 
             # 若看门狗已发出软止损（如超时定时器或前序 JumpBack 节点），拦截当前节点尽快导向 StopTask
             if state.soft_stop_requested and name not in state.soft_stop_nodes:
@@ -719,15 +1385,13 @@ class TaskMonitorSink(TaskerEventSink):
 
             if noti_type == NotificationType.Failed:
                 state.failed_node = name
-                if soft_inject_node:
-                    pass  # 释放锁后再注入，避免持锁重入回调
-                return
-
-            if noti_type == NotificationType.Succeeded:
+                should_capture_shot = True
+            elif noti_type == NotificationType.Succeeded:
                 if node_id > 0:
                     if node_id in state.seen_node_done_ids:
                         return
                     state.seen_node_done_ids.add(node_id)
+                should_capture_shot = True
                 if name not in state.hit_nodes:
                     state.hit_nodes.append(name)
                 if name not in TRIVIAL_END_NODES:
@@ -794,6 +1458,19 @@ class TaskMonitorSink(TaskerEventSink):
                 loop_snapshot = None
                 session_start = ""
 
+        if should_capture_shot:
+            self._capture_step_shot(
+                context=context,
+                detail=detail,
+                parent_name=name,
+                task_entry=shot_task_entry,
+                failed=(noti_type == NotificationType.Failed),
+            )
+        if noti_type == NotificationType.Failed:
+            if soft_inject_node and context is not None:
+                self._try_inject_stop_task(context, soft_inject_node)
+            return
+
         if warn_msg:
             logger.warning(warn_msg)
         if stop_msg:
@@ -852,8 +1529,15 @@ class TaskMonitorSink(TaskerEventSink):
                     state.failed_node = act_name
             elif noti_type == NotificationType.Succeeded:
                 act = _extract_action_type(detail)
+                aid = _extract_action_id(detail)
+                if ENABLE_STEP_SHOTS and aid > 0:
+                    act_focus = _extract_focus_text(detail, "Node.Action.Succeeded")
+                    if act_focus:
+                        self._action_focus_cache[aid] = act_focus
+                        if len(self._action_focus_cache) > 200:
+                            oldest = next(iter(self._action_focus_cache))
+                            self._action_focus_cache.pop(oldest, None)
                 if act not in (None, "DoNothing", ""):
-                    aid = _extract_action_id(detail)
                     if aid > 0:
                         if aid in state.seen_action_ids:
                             aid = -1
@@ -1087,6 +1771,11 @@ class TaskMonitorSink(TaskerEventSink):
         ])
         for verdict_name, count in cnt.most_common():
             lines.append(f"  {verdict_name}: {count} 个")
+        if ENABLE_STEP_SHOTS:
+            with self._lock:
+                shot_cnt = self._step_seq
+            if shot_cnt > 0:
+                lines.append(f"  每步清晰标注截图: debug/step_shots/（共 {shot_cnt} 张，索引 index.txt）")
         lines.append("================================================================")
 
         target = debug_dir / "last_run_report.txt"
