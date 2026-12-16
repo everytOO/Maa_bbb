@@ -14,6 +14,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field
 import datetime
+import json
 import math
 import os
 from pathlib import Path
@@ -68,11 +69,14 @@ NEXT_LIST_STUCK_POLLS = 10
 # 前后两个任务间隔超过多少秒后，视为全新一轮执行（清空内存历史并重新生成新报告）
 SESSION_GAP_SECONDS = 120
 
-# 是否在每执行一个有效步骤时，于 debug/step_shots/ 保存一张带顶部信息栏与点击/滑屏标注的高清截图
-ENABLE_STEP_SHOTS = True
+# 每步带标注高清截图模式：
+#   "auto"（推荐默认）：仅当用户在设置中主动开启「保存截图 / save_draw」时自动启用，普通玩家零开销；
+#   "always"：始终启用；"off"：始终关闭。
+STEP_SHOTS_MODE = "auto"
 
-# 新一轮运行开始时，是否自动清理上一轮残留的旧截图（debug/step_shots、debug/vision、debug/on_error）
-AUTO_CLEAN_PREV_SCREENSHOTS = True
+# 在启用调试截图时，新一轮开跑自动清理上一轮的调试过程图，防止占满硬盘；
+# 仅清理 debug/step_shots 与 debug/vision，绝不自动删用户的 debug/on_error 报错截图。
+AUTO_CLEAN_DEBUG_SHOTS_ON_NEW_RUN = True
 
 # 每步标注截图的 JPEG 质量（1~100；95 清晰度高、中文小字锐利且单张仅约 150KB）
 STEP_SHOT_JPEG_QUALITY = 95
@@ -83,8 +87,8 @@ STEP_SHOT_MAX_PER_RUN = 800
 # 截图顶部信息栏高度（像素，外挂在游戏画面上方，绝不遮挡任何游戏 UI）
 STEP_SHOT_BANNER_HEIGHT = 86
 
-# 自动清理旧截图时仅允许触碰 debug/ 下的以下三个子目录与常见图片格式
-_SCREENSHOT_CLEAN_SUBDIRS = ("step_shots", "vision", "on_error")
+# 自动清理调试过程图时仅允许触碰 debug/ 下的以下两个子目录与常见图片格式（不动 on_error）
+_SCREENSHOT_CLEAN_SUBDIRS = ("step_shots", "vision")
 _SCREENSHOT_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
 
 # 任务入口名包含以下关键字时，自动套用长任务阈值
@@ -457,6 +461,42 @@ def _strip_html(text: Any) -> str:
     if not text:
         return ""
     return _HTML_TAG_RE.sub("", str(text)).strip()
+
+
+def _is_debug_screenshot_enabled(app_root: Path) -> bool:
+    """根据配置判定本轮是否启用每步标注截图。
+
+    在默认的 "auto" 模式下，完全跟随 MFW 原生的调试截图开关（config/maa_option.json 的 save_draw
+    或 config/config.json 的 Compatibility.save_screenshot），保证普通挂机玩家零磁盘写入与零额外开销。
+    """
+    mode = str(STEP_SHOTS_MODE or "auto").strip().lower()
+    if mode == "off":
+        return False
+    if mode == "always":
+        return True
+
+    # 读取 config/maa_option.json -> save_draw
+    opt_path = app_root / "config" / "maa_option.json"
+    try:
+        if opt_path.is_file():
+            data = json.loads(opt_path.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and data.get("save_draw") is True:
+                return True
+    except Exception:
+        pass
+
+    # 读取 config/config.json -> Compatibility.save_screenshot
+    cfg_path = app_root / "config" / "config.json"
+    try:
+        if cfg_path.is_file():
+            data = json.loads(cfg_path.read_text(encoding="utf-8"))
+            compat = data.get("Compatibility") if isinstance(data, dict) else None
+            if isinstance(compat, dict) and compat.get("save_screenshot") is True:
+                return True
+    except Exception:
+        pass
+
+    return False
 
 
 def _extract_focus_text(detail: Any, event_key: str) -> str:
@@ -1000,6 +1040,7 @@ class TaskMonitorSink(TaskerEventSink):
             if app_root is not None
             else Path(__file__).resolve().parents[3]
         )
+        self._step_shots_enabled: bool = _is_debug_screenshot_enabled(self._app_root)
         self._shot_writer = _StepShotWriter(self._app_root)
 
     # ------------------------------------------------------------------
@@ -1082,9 +1123,13 @@ class TaskMonitorSink(TaskerEventSink):
             timer.start()
             self._timer = timer
 
-        # 新一轮开始时自动清理上一轮旧截图，确保只留最新这一轮且不占硬盘
-        if is_new_session and AUTO_CLEAN_PREV_SCREENSHOTS:
-            self._cleanup_previous_run_screenshots(now)
+        # 新一轮开始时重新检查调试截图开关；仅在用户开启调试截图时才清理上一轮过程图
+        if is_new_session:
+            enabled_now = _is_debug_screenshot_enabled(self._app_root)
+            with self._lock:
+                self._step_shots_enabled = enabled_now
+            if enabled_now and AUTO_CLEAN_DEBUG_SHOTS_ON_NEW_RUN:
+                self._cleanup_previous_run_screenshots(now)
 
         kind_tag = "长任务" if is_long else "常规"
         logger.info(f"[任务开始] {entry} (task_id={task_id}, 模式={kind_tag}, 看门狗={timeout_sec}s)")
@@ -1260,14 +1305,14 @@ class TaskMonitorSink(TaskerEventSink):
         total = sum(counts.values())
         if total > 0:
             logger.info(
-                f"[清理旧截图] 新一轮开始，已删除上一轮截图 {total} 张 "
-                f"(step_shots={counts['step_shots']}, vision={counts['vision']}, on_error={counts['on_error']})"
+                f"[清理旧截图] 新一轮调试运行开始，已删除上一轮过程截图 {total} 张 "
+                f"(step_shots={counts.get('step_shots', 0)}, vision={counts.get('vision', 0)})"
             )
         return counts
 
     def _on_node_recognition(self, context: Any, noti_type: NotificationType, detail: Any):
         """缓存识别成功时在 Information 面板输出的 focus 文案，供每步截图完整展示。"""
-        if noti_type != NotificationType.Succeeded or not ENABLE_STEP_SHOTS:
+        if noti_type != NotificationType.Succeeded or not self._step_shots_enabled:
             return
         reco_id = _extract_int_id(detail, "reco_id")
         if reco_id <= 0:
@@ -1290,7 +1335,7 @@ class TaskMonitorSink(TaskerEventSink):
         failed: bool,
     ):
         """在节点完成/失败时抓取当前缓存画面并投递后台渲染，记录清晰的每步截图。"""
-        if not ENABLE_STEP_SHOTS:
+        if not self._step_shots_enabled:
             return
         info = _extract_step_details(detail, parent_name)
         step_name = info["step_name"]
@@ -1530,7 +1575,7 @@ class TaskMonitorSink(TaskerEventSink):
             elif noti_type == NotificationType.Succeeded:
                 act = _extract_action_type(detail)
                 aid = _extract_action_id(detail)
-                if ENABLE_STEP_SHOTS and aid > 0:
+                if self._step_shots_enabled and aid > 0:
                     act_focus = _extract_focus_text(detail, "Node.Action.Succeeded")
                     if act_focus:
                         self._action_focus_cache[aid] = act_focus
@@ -1771,7 +1816,7 @@ class TaskMonitorSink(TaskerEventSink):
         ])
         for verdict_name, count in cnt.most_common():
             lines.append(f"  {verdict_name}: {count} 个")
-        if ENABLE_STEP_SHOTS:
+        if self._step_shots_enabled:
             with self._lock:
                 shot_cnt = self._step_seq
             if shot_cnt > 0:

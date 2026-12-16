@@ -132,6 +132,7 @@
             "成功进入游戏主菜单",
             "[JumpBack]舰长~真的要退出游戏吗-否",
             "[JumpBack]点击叉叉",
+            "[JumpBack]通用-按键Home返回主菜单",
             "[JumpBack]点击左上角返回",
             "[JumpBack]点击左上角返回_文字"
         ]
@@ -185,6 +186,7 @@
             "成功进入游戏主菜单",
             "[JumpBack]舰长~真的要退出游戏吗-否",
             "[JumpBack]点击叉叉",
+            "[JumpBack]通用-按键Home返回主菜单",
             "[JumpBack]点击左上角返回",
             "[JumpBack]点击左上角返回_文字"
         ]
@@ -208,6 +210,7 @@
             "成功进入游戏主菜单",
             "[JumpBack]舰长~真的要退出游戏吗-否",
             "[JumpBack]点击叉叉",
+            "[JumpBack]通用-按键Home返回主菜单",
             "[JumpBack]点击左上角返回",
             "[JumpBack]点击左上角返回_文字"
         ]
@@ -233,6 +236,7 @@
             "成功进入游戏主菜单",
             "[JumpBack]舰长~真的要退出游戏吗-否",
             "[JumpBack]点击叉叉",
+            "[JumpBack]通用-按键Home返回主菜单",
             "[JumpBack]点击左上角返回",
             "[JumpBack]点击左上角返回_文字"
         ]
@@ -241,12 +245,13 @@
         "recognition": "DirectHit",
         "action": "DoNothing",
         "focus": {
-            "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [家园资源] 点击「取出体力」后弹窗仍未关闭（当前体力可能已满）→ 关闭弹窗并返回主菜单</font>"
+            "Node.Recognition.Succeeded": "<font color=\"#E67E22\">⚠ [家园资源] 点击「取出体力」后弹窗仍未关闭（可能接近上限未达最小提取量，或点击未生效）→ 关闭弹窗并返回主菜单</font>"
         },
         "next": [
             "成功进入游戏主菜单",
             "[JumpBack]舰长~真的要退出游戏吗-否",
             "[JumpBack]点击叉叉",
+            "[JumpBack]通用-按键Home返回主菜单",
             "[JumpBack]点击左上角返回",
             "[JumpBack]点击左上角返回_文字"
         ]
